@@ -54,3 +54,68 @@ def test_deterministic_prediction():
     assert response1.status_code == 200
     assert response2.status_code == 200
     assert response1.json() == response2.json()
+
+
+
+
+def test_valid_prediction():
+    response = client.post("/predict", json=VALID_CUSTOMER)
+
+    assert response.status_code == 200
+    assert "churn_probability" in response.json()
+
+
+def test_missing_required_field():
+    customer = VALID_CUSTOMER.copy()
+    del customer["contract"]
+
+    response = client.post("/predict", json=customer)
+
+    assert response.status_code == 422
+
+
+def test_negative_monthly_charges():
+    customer = VALID_CUSTOMER.copy()
+    customer["monthly_charges"] = -10.0
+
+    response = client.post("/predict", json=customer)
+
+    assert response.status_code == 422
+
+
+def test_negative_support_calls():
+    customer = VALID_CUSTOMER.copy()
+    customer["support_calls"] = -1
+
+    response = client.post("/predict", json=customer)
+
+    assert response.status_code == 422
+
+
+def test_extra_unexpected_field():
+    customer = VALID_CUSTOMER.copy()
+    customer["customer_password"] = "test"
+
+    response = client.post("/predict", json=customer)
+
+    assert response.status_code == 422
+
+
+def test_invalid_monthly_charges_type():
+    customer = VALID_CUSTOMER.copy()
+    customer["monthly_charges"] = "not-a-number"
+
+    response = client.post("/predict", json=customer)
+
+    assert response.status_code == 422
+
+
+def test_probability_is_valid():
+    response = client.post("/predict", json=VALID_CUSTOMER)
+
+    assert response.status_code == 200
+
+    probability = response.json()["churn_probability"]
+
+    assert isinstance(probability, float)
+    assert 0.0 <= probability <= 1.0
