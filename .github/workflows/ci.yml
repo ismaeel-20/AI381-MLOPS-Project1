@@ -47,7 +47,7 @@ jobs:
       - name: Build Docker image
         run: |
           IMAGE="ghcr.io/ismaeel-20/churn-api"
-          docker build -t "$IMAGE:${{ github.sha }}" .
+          docker build --build-arg GIT_SHA=${{ github.sha }} -t "$IMAGE:${{ github.sha }}" .
 
       - name: Scan image with Trivy
         run: |
