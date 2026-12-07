@@ -15,7 +15,7 @@ services:
       --serve-artifacts
       --allowed-hosts "localhost:*,127.0.0.1:*,mlflow:*,host.docker.internal:*"
     ports:
-      - "5000:5000"
+      - "5001:5000"
     volumes:
       - mlflow-data:/mlflow
     healthcheck:
