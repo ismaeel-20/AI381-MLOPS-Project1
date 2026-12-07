@@ -17,8 +17,10 @@ COPY --from=builder /install /usr/local
 COPY src/ ./src/
 COPY artifacts/model.joblib ./artifacts/model.joblib
 COPY artifacts/metadata.json ./artifacts/metadata.json
-COPY sample_request.json .
+ARG GIT_SHA=local
 
+RUN GIT_SHA="${GIT_SHA}" python -c 'import json,os; p="artifacts/metadata.json"; d=json.load(open(p)); d["model_version"]=os.environ["GIT_SHA"]; open(p,"w").write(json.dumps(d))'
+COPY sample_request.json .
 RUN useradd --create-home --uid 10001 appuser
 
 USER appuser
