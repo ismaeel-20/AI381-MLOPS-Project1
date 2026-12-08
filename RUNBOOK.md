@@ -14,6 +14,7 @@ Docker Desktop, Minikube v1.39 and kubectl v1.37.
 | Container port | 8000 |
 | Service | NodePort, port 80 → 8000, nodePort 30080 |
 | Health endpoint | `GET /health` |
+| Probes | startup (≤120 s boot), readiness, liveness — all on `/health` |
 | Prediction endpoint | `POST /predict` |
 | Image (final) | `ghcr.io/ismaeel-20/churn-api:<git-sha>` |
 | Manifests | `k8s/deployment.yaml`, `k8s/service.yaml` |
@@ -36,6 +37,23 @@ kubectl get nodes          # STATUS must be Ready
 
 ## 3. Deployment
 
+### 3.0 Registry credentials (one-time per cluster)
+
+The GHCR package is private, so the cluster needs a pull secret.
+Create a GitHub token with **only** the `read:packages` scope (least privilege), then:
+
+```bash
+read -s GHCR_TOKEN        # paste the token; it is not echoed or saved in shell history
+kubectl create secret docker-registry ghcr-pull \
+  --docker-server=ghcr.io \
+  --docker-username=<github-username> \
+  --docker-password="$GHCR_TOKEN"
+unset GHCR_TOKEN
+kubectl get secret ghcr-pull
+```
+
+The secret is **never committed to Git**. `k8s/deployment.yaml` only references it by name
+(`imagePullSecrets: ghcr-pull`).
 ### 3.1 Standard deployment (GHCR image)
 
 The image tag is pinned to a Git commit SHA in `k8s/deployment.yaml`.
