@@ -20,12 +20,14 @@ spec:
       labels:
         app: churn-api
     spec:
+      imagePullSecrets:
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
       containers:
         - name: churn-api
-          image: churn-api:local
+          image: ghcr.io/ismaeel-20/churn-api:47436bd339da930c6324e984f94a8fbb4cbcbe20
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
