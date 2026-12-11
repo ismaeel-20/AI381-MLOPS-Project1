@@ -56,7 +56,7 @@ jobs:
             -v /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy:0.66.0 image \
             --severity HIGH,CRITICAL \
-            --exit-code 0 \
+            --exit-code 1 \
             "$IMAGE:${{ github.sha }}"
 
       - name: Login to GHCR
