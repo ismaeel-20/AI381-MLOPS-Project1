@@ -34,8 +34,9 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Start MLflow (a fresh server for this run)
-        run: docker compose -f docker-compose.mlflow.yml up -d --wait
-            python -c "import time, urllib.request; [urllib.request.urlopen('http://localhost:5001/health', timeout=3) or time.sleep(2) for _ in range(30)]; print('MLflow ready')"
+        run: |
+          docker compose -f docker-compose.mlflow.yml up -d --wait
+          python -c "import time, urllib.request; [urllib.request.urlopen('http://localhost:5001/health', timeout=3) or time.sleep(2) for _ in range(30)]; print('MLflow ready')"
 
       - name: Find the champion to beat (from the base branch, or the previous commit)
         run: |
