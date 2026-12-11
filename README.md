@@ -17,7 +17,7 @@ deployment on Kubernetes (Minikube) managed from Git.
 
 ```mermaid
 flowchart LR
-    D["Dataset<br/>data/churn_v2.csv"] --> T["Training<br/>src/train/train_mlflow.py"]
+    D["Dataset<br/>data/churn_v1.csv"] --> T["Training<br/>src/train/train_mlflow.py"]
     T --> M["MLflow<br/>tracking + model registry"]
     M --> G{"Promotion gate<br/>F1 ≥ champion + 0.01<br/>p95 latency ≤ 20 ms"}
     G -- PROMOTED --> A["artifacts/<br/>model.joblib, metadata.json"]
@@ -150,7 +150,7 @@ Run locally:
 ```bash
 docker compose -f docker-compose.mlflow.yml up -d          # MLflow UI at http://localhost:5001
 MLFLOW_TRACKING_URI=http://localhost:5001 python -m src.train.train_mlflow
-python scripts/promote.py
+MLFLOW_TRACKING_URI=http://localhost:5001 python scripts/promote.py
 ```
 
 **Promotion gate** (`scripts/promote.py`): a candidate replaces the champion only if its F1 is at

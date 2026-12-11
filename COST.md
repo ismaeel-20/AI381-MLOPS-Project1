@@ -14,7 +14,7 @@ AWS us-east-1, on-demand, December 2026) and will vary by region and over time.
 | Replicas | 2 | `k8s/deployment.yaml` |
 | Image size | 987 MB on disk / 219 MB compressed (registry) | `docker images` |
 | Model | Logistic Regression, p95 latency ≈ 4.8 ms | MLflow |
-| Training data | small CSV (`data/churn_v2.csv`) | repository |
+| Training data | small CSV (`data/churn_v1.csv`) | repository |
 
 ## 2. Actual cost — local Minikube demonstration
 
