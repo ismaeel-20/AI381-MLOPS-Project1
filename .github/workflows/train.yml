@@ -20,7 +20,7 @@ jobs:
     name: train and gate
     runs-on: ubuntu-latest
     env:
-      MLFLOW_TRACKING_URI: http://localhost:5000
+      MLFLOW_TRACKING_URI: http://localhost:5001
       GIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,7 +34,9 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Start MLflow (a fresh server for this run)
-        run: docker compose -f docker-compose.mlflow.yml up -d --wait
+        run: |
+          docker compose -f docker-compose.mlflow.yml up -d --wait
+          python -c "import time, urllib.request; [urllib.request.urlopen('http://localhost:5001/health', timeout=3) or time.sleep(2) for _ in range(30)]; print('MLflow ready')"
 
       - name: Find the champion to beat (from the base branch, or the previous commit)
         run: |
@@ -49,23 +51,41 @@ jobs:
           BATCH="${GITHUB_SHA::7}" python -m src.train.train_mlflow
 
       - name: Promotion gate (exit code 1 = blocked)
-        run: python scripts/promote.py --champion-file "$RUNNER_TEMP/champion.json"
+        id: gate
+        run: |
+          set +e
+          OUT=$(python scripts/promote.py --champion-file "$RUNNER_TEMP/champion.json" 2>&1)
+          RC=$?
+          set -e
+          printf "%s\n" "$OUT"
+          if [ "$RC" -eq 0 ]; then
+            echo "gate_status=promoted" >> "$GITHUB_OUTPUT"
+            echo "promoted=true" >> "$GITHUB_OUTPUT"
+          elif [ "$RC" -eq 1 ] && printf "%s" "$OUT" | grep -q "BLOCKED:"; then
+            echo "gate_status=blocked" >> "$GITHUB_OUTPUT"
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            echo "Promotion blocked: preserving current champion and skipping promotion/deployment."
+          else
+            echo "gate_status=error" >> "$GITHUB_OUTPUT"
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            exit "$RC"
+          fi
 
       - name: Summary
         if: always()
         run: |
           {
             echo "### Gate"
-            echo "Batch \`${GITHUB_SHA::7}\`. See the step above for PROMOTED or BLOCKED."
+            echo "Batch \`${GITHUB_SHA::7}\` — Status: \`${{ steps.gate.outputs.gate_status || 'failed' }}\`."
             echo "To record a promotion, commit \`artifacts/champion.json\`, \`artifacts/metadata.json\` and \`artifacts/model.joblib\` from your own run of \`scripts/promote.py\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build promoted model image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gate.outputs.promoted == 'true'
         run: docker build -t churn-api:local .
 
       - name: Start and verify deployed API
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gate.outputs.promoted == 'true'
         run: |
           docker compose -f docker-compose.deploy.yml up -d --wait
           bash scripts/smoke_test.sh http://localhost:8000
