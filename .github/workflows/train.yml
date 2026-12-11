@@ -20,7 +20,7 @@ jobs:
     name: train and gate
     runs-on: ubuntu-latest
     env:
-      MLFLOW_TRACKING_URI: http://localhost:5000
+      MLFLOW_TRACKING_URI: http://localhost:5001
       GIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -35,6 +35,7 @@ jobs:
 
       - name: Start MLflow (a fresh server for this run)
         run: docker compose -f docker-compose.mlflow.yml up -d --wait
+            python -c "import time, urllib.request; [urllib.request.urlopen('http://localhost:5001/health', timeout=3) or time.sleep(2) for _ in range(30)]; print('MLflow ready')"
 
       - name: Find the champion to beat (from the base branch, or the previous commit)
         run: |
