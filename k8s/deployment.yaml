@@ -27,7 +27,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: churn-api
-          image: ghcr.io/ismaeel-20/churn-api:90aca3f6c78f63bd3a0e8488827965de21a88c22
+          image: ghcr.io/ismaeel-20/churn-api:a198d20ee01edb86b5d37045f4e564d9d1c189d7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
