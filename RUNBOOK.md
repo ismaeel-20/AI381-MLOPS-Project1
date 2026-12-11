@@ -170,6 +170,7 @@ the new pod fails its readiness probe and the old pods keep serving traffic unti
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `ImagePullBackOff` / `ErrImagePull` | GHCR package is private or tag does not exist | Check the tag exists in GHCR. Make the package public, or create an `imagePullSecret` with a `read:packages` token |
+| `ImagePullBackOff` with `403 Forbidden` on `ghcr.io/token` | Token inside `ghcr-pull` was revoked or expired. Old pods keep running because their image is cached and `maxUnavailable: 0` blocks the rollout | Create a new `read:packages` token, recreate `ghcr-pull` (§3.0), then `kubectl delete pod -l app=churn-api --field-selector=status.phase=Pending` |
 | `ErrImageNeverPull` / pull error for `churn-api:local` | Local image not loaded into Minikube | `minikube image load churn-api:local` |
 | Pod stuck `0/1 Running` | Readiness probe failing | `kubectl describe pod <pod>` → check Events; `kubectl logs <pod>` |
 | `CrashLoopBackOff` | App fails at startup (missing model file, import error) | `kubectl logs <pod> --previous` |
