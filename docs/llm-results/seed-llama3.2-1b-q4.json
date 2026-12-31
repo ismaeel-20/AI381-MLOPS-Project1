@@ -1,0 +1,171 @@
+[
+ {
+  "id": "ar-01",
+  "ok": false,
+  "lang_ok": false,
+  "answer": "{\"type\":\"function\",\"function\":{\"name\":\"predict_churn\",\"parameters\":{\"contract\":\"month-to-month\",\"internet_service\":\"fiber\",\"monthly_charges\":90,\"support_calls\":3,\"tenure_months\":5}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 728,
+  "tokens_out": 45,
+  "latency_ms": 5002
+ },
+ {
+  "id": "ar-02",
+  "ok": false,
+  "lang_ok": true,
+  "answer": "{\"type\":\"function\",\"function\":{\"name\":\"predict_churn\",\"parameters\":{\"contract\":\"سنتين\",\"internet_service\":\"DSL\",\"monthly_charges\":45,\"support_calls\":0,\"tenure_months\":2}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 728,
+  "tokens_out": 45,
+  "latency_ms": 2261
+ },
+ {
+  "id": "ar-03",
+  "ok": false,
+  "lang_ok": true,
+  "answer": "{\"type\":\"function\",\"function\":{\"name\":\"predict_churn\",\"parameters\":{\"contract\":\" شهري\", \"internet_service\":\" فايبر\", \"monthly_charges\":6,\"support_calls\":6,\"tenure_months\":24}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 728,
+  "tokens_out": 48,
+  "latency_ms": 2307
+ },
+ {
+  "id": "ar-04",
+  "ok": false,
+  "lang_ok": true,
+  "answer": "{\"type\":\"function\",\"function\":predict_churn,\"parameters\": {\"tenure_months\": \"24\", \"monthly_charges\": \"20\", \"support_calls\": \"1\", \"contract\": \" شهري\", \"internet_service\": \"فايبر\"}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 713,
+  "tokens_out": 53,
+  "latency_ms": 2811
+ },
+ {
+  "id": "ar-05",
+  "ok": true,
+  "lang_ok": false,
+  "answer": "{\"type\":\"function\",\"function\":predict_churn,\"parameters\": {\"tenure_months\": \"24\", \"monthly_charges\": \"100\", \"support_calls\": \"10\", \"contract\": \"month-to-month\", \"internet_service\": \"fiber\"}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 703,
+  "tokens_out": 52,
+  "latency_ms": 2570
+ },
+ {
+  "id": "en-01",
+  "ok": false,
+  "lang_ok": true,
+  "answer": "{\"type\":\"function\",\"function\":{\"name\":\"predict_churn\",\"parameters\":{\"contract\":\"month-to-month\",\"internet_service\":\"fiber\",\"monthly_charges\":90,\"support_calls\":3,\"tenure_months\":5}}",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 721,
+  "tokens_out": 45,
+  "latency_ms": 2488
+ },
+ {
+  "id": "en-02",
+  "ok": false,
+  "lang_ok": false,
+  "answer": "الراحة: 5%\n\nالرisky: medium\n\nكونك متمنى؟ أتمنى أنك سوف تظل معنا لمدة 60 شهراً.\n\nChurn probability from the model: 96%",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 60,
+     "monthly_charges": 550.0,
+     "support_calls": 1,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.955,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1202,
+  "tokens_out": 138,
+  "latency_ms": 6991
+ },
+ {
+  "id": "en-03",
+  "ok": false,
+  "lang_ok": false,
+  "answer": "\"اللئام هوا مشكلة كبيرة جدا. يجب طلب_call_to_predict_churn. لا يمكن prediction without all five values. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,Contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشبكة, عدد llamadas إلى الدعم,contract type, internet service. يجب طلب معلومات عن العمر, أسعار الشب",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "contract": "one-year,fiber,8,12,8",
+     "internet_service": "fiber,8,12,8,8"
+    },
+    "result": null,
+    "error": "invalid_args"
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1282,
+  "tokens_out": 344,
+  "latency_ms": 17187
+ },
+ {
+  "id": "en-04",
+  "ok": false,
+  "lang_ok": false,
+  "answer": "الراحة: 27%\n\nالرisky: medium\n\nالتحدي: يجب علىك تقديم إصلاحات لتحسين الخدمة.\n\nChurn probability from the model: 97%",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 24,
+     "monthly_charges": 300.0,
+     "support_calls": 5,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.971,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1170,
+  "tokens_out": 130,
+  "latency_ms": 7634
+ },
+ {
+  "id": "en-05",
+  "ok": false,
+  "lang_ok": false,
+  "answer": "الراحة: 6%\n\nالتحدي: لماذا يجب أن تمنع هذه العلاقة؟ يمكنك تقديم إحتياجات إضافية للاستمرار مثل: تقديم إصلاحات للاستخدام المتكرر للبريد الإلكتروني، تقديم إحتياجات إضافية للاستمرار مثل: تقديم إصلاحات للاستخدام المتكرر للبريد الإلكتروني، تقديم إحتياجات إضافية للاستمرار مثل: تقديم إصلاحات للاستخدام المتكرر للبريد الإلكتروني.\n\nChurn probability from the model: 99%",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 3,
+     "monthly_charges": 380.0,
+     "support_calls": 3,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.988,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1196,
+  "tokens_out": 243,
+  "latency_ms": 12880
+ }
+]

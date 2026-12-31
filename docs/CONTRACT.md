@@ -124,7 +124,7 @@ Agent environment variables:
 | Variable | Example |
 |---|---|
 | `LLM_BASE_URL` | `http://llm:8000/v1` |
-| `LLM_MODEL` | `Qwen/Qwen2.5-1.5B-Instruct` |
+| `LLM_MODEL` | `qwen2.5:1.5b-instruct-q4_K_M` (from ConfigMap `llm-config`) |
 | `CHURN_API_URL` | `http://churn-api:80` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://jaeger:4317` |
 | `GIT_SHA` | set at image build time |
