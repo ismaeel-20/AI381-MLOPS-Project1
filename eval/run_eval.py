@@ -325,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--agent-url", default=os.getenv("AGENT_URL", "http://localhost:8000"))
     parser.add_argument("--threshold", type=float, default=0.8)
     parser.add_argument("--timeout", type=float, default=120.0)
-    parser.add_argument("--high-threshold", type=float, default=0.6)
+    parser.add_argument("--high-threshold", type=float, default=0.5)
     parser.add_argument("--medium-threshold", type=float, default=0.3)
     parser.add_argument(
         "--use-prob-thresholds",
