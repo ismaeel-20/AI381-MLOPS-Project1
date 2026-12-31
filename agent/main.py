@@ -33,7 +33,7 @@ from agent.prompts import (
     same_language,
 )
 from agent.tools import ToolResult, predict_churn
-from agent.tracing import trace_span
+from agent.tracing import failed, trace_span
 
 GIT_SHA = os.getenv("GIT_SHA", "local")
 MAX_TOOL_ROUNDS = int(os.getenv("MAX_TOOL_ROUNDS", "3"))
@@ -85,12 +85,17 @@ def metrics_endpoint():
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, llm: Annotated[ChatClient, Depends(get_llm)]) -> ChatResponse:
+def chat(request: ChatRequest, http_response: Response,
+         llm: Annotated[ChatClient, Depends(get_llm)]) -> ChatResponse:
     start = time.perf_counter()
     status = "ok"
     with trace_span("chat") as span:
-        with trace_span("guardrails"):
+        span.set_attribute("user.lang", "ar" if re.search(r"[\u0600-\u06ff]", request.message) else "en")
+        with trace_span("guardrails") as guard:
             check = guardrails.check_input(request.message)
+
+            guard.set_attribute("allowed", check["allowed"])
+            guard.set_attribute("reason", check["reason"] or "none")
 
         if not check["allowed"]:
             span.set_attribute("blocked", True)
@@ -101,16 +106,21 @@ def chat(request: ChatRequest, llm: Annotated[ChatClient, Depends(get_llm)]) -> 
         else:
             try:
                 response = run_agent(check["clean_text"], llm)
-            except LLMError as exc:
+            except LLMError:
                 status = "error"
-                span.set_attribute("error", str(exc))
+                failed(span, "llm_error")
                 response = ChatResponse(answer=reply("llm_unavailable", request.message))
 
+        if any(call.error for call in response.tool_calls):
+            status = "error"
+            failed(span, "tool_error")
+        span.set_attribute("blocked", response.blocked)
         latency_s = time.perf_counter() - start
         response.latency_ms = int(latency_s * 1000)
         span.set_attribute("tokens_in", response.tokens_in)
         span.set_attribute("tokens_out", response.tokens_out)
-        metrics.record_request(status, latency_s, response.blocked)
+        http_response.headers["X-Agent-Status"] = status
+        metrics.record_request(status, latency_s, response.blocked, response.block_reason)
         return response
 
 

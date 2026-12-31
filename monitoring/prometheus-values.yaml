@@ -1,0 +1,14 @@
+grafana:
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: default
+      label: grafana_dashboard
+      labelValue: "1"
+prometheus:
+  prometheusSpec:
+    retention: 31d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorNamespaceSelector: {}
+    ruleNamespaceSelector: {}
