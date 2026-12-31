@@ -1,5 +1,6 @@
 """Agent API: guardrails -> LLM with the predict_churn tool -> answer. Contract: docs/CONTRACT.md §1."""
 
+import json
 import os
 import re
 import time
@@ -10,8 +11,27 @@ from fastapi import Depends, FastAPI, Response
 from pydantic import BaseModel, Field
 
 from agent import guardrails, metrics
-from agent.llm_client import LLM_MODEL, ChatClient, LLMError, OpenAIChatClient
-from agent.prompts import SYSTEM_PROMPT, TOOLS, reply
+from agent.extract import extract_facts
+from agent.llm_client import (
+    LLM_MODEL,
+    ChatClient,
+    LLMError,
+    LLMReply,
+    OpenAIChatClient,
+    ToolCallRequest,
+)
+from agent.prompts import (
+    SYSTEM_PROMPT,
+    TOOLS,
+    ask_for,
+    facts_note,
+    fallback_suggestion,
+    mentions_customer,
+    missing_fields,
+    prediction_line,
+    reply,
+    same_language,
+)
 from agent.tools import ToolResult, predict_churn
 from agent.tracing import trace_span
 
@@ -96,7 +116,16 @@ def chat(request: ChatRequest, llm: Annotated[ChatClient, Depends(get_llm)]) -> 
 
 def run_agent(text: str, llm: ChatClient) -> ChatResponse:
     """LLM <-> tool loop. At most MAX_TOOL_ROUNDS rounds with tools, then one final answer without tools."""
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}]
+    facts = extract_facts(text)
+    missing = missing_fields(facts)
+    # A customer is described but values are missing: ask for exactly those.
+    if missing and (facts or mentions_customer(text)):
+        return ChatResponse(answer=ask_for(missing, text))
+
+    messages = [
+        {"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{facts_note(facts)}"},
+        {"role": "user", "content": text},
+    ]
     results: list[ToolResult] = []
     tokens_in = tokens_out = 0
     answer = ""
@@ -107,6 +136,11 @@ def run_agent(text: str, llm: ChatClient) -> ChatResponse:
         tokens_in += llm_reply.tokens_in
         tokens_out += llm_reply.tokens_out
 
+        if not llm_reply.tool_calls and not missing and not results:
+            # All five values are known but the LLM did not call the tool (common in Arabic with
+            # small models): make the call for it, so the answer is based on the real prediction.
+            llm_reply = LLMReply("", [ToolCallRequest("call_auto", "predict_churn", json.dumps(facts))])
+
         if not llm_reply.tool_calls or not allow_tools:
             answer = llm_reply.content
             break
@@ -114,7 +148,9 @@ def run_agent(text: str, llm: ChatClient) -> ChatResponse:
         messages.append(llm_reply.as_assistant_message())
         for call in llm_reply.tool_calls:
             if call.name == "predict_churn":
-                result = predict_churn(call.arguments)
+                # The LLM decides to call the tool; the values come from the message itself (extract.py),
+                # because small models copy them wrongly or invent the missing ones.
+                result = predict_churn(facts)
             else:
                 result = ToolResult(name=call.name, args={}, error="unknown_tool",
                                     detail="only predict_churn is available")
@@ -132,22 +168,15 @@ def run_agent(text: str, llm: ChatClient) -> ChatResponse:
 def check_answer(answer: str, results: list[ToolResult], user_text: str) -> str:
     """Last line of defence against invented numbers.
 
+    - Successful prediction: code writes the probability and risk level, the LLM adds a suggestion.
+      A suggestion that states its own probability or is in the wrong language is replaced.
     - No successful prediction but the answer contains a probability: the LLM made it up, replace it.
-    - Successful prediction but the answer does not state it: add the model's number.
     """
+    invented = not answer or PROBABILITY_PATTERN.search(answer)
     successes = [r for r in results if r.ok]
-    if not successes:
-        if not answer or PROBABILITY_PATTERN.search(answer):
-            return reply("no_prediction", user_text)
-        return answer
-
-    pct = round(successes[-1].result * 100)
-    stated = {m.group(0) for m in re.finditer(rf"{NUMBER}", answer.translate(_ARABIC_DIGITS))}
-    if not answer:
-        return reply("probability_line", user_text).format(pct=pct)
-    if str(pct) not in stated and f"{successes[-1].result * 100:.1f}" not in stated:
-        return f"{answer}\n\n{reply('probability_line', user_text).format(pct=pct)}"
-    return answer
-
-
-_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")
+    if successes:
+        line = prediction_line(successes[-1].result, user_text)
+        if invented or not same_language(answer, user_text):
+            answer = fallback_suggestion(successes[-1].args, user_text)
+        return f"{line}\n{answer}"
+    return reply("no_prediction", user_text) if invented else answer

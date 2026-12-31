@@ -198,6 +198,13 @@ def test_contract_item_shape():
     assert result.to_contract() == {"name": "predict_churn", "args": VALID, "result": 0.827, "error": None}
 
 
+@pytest.mark.parametrize(("probability", "level"), [
+    (0.0, "low"), (0.299, "low"), (0.30, "medium"), (0.499, "medium"), (0.50, "high"), (1.0, "high"),
+])
+def test_risk_level(probability, level):
+    assert tools.risk_level(probability) == level
+
+
 def test_schema_enums_match_validation():
     props = TOOL_SCHEMA["function"]["parameters"]["properties"]
     assert tuple(props["contract"]["enum"]) == tools.CONTRACTS

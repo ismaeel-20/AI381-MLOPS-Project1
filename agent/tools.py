@@ -20,6 +20,15 @@ from agent.tracing import trace_span
 CHURN_API_URL = os.getenv("CHURN_API_URL", "http://churn-api:80")
 TIMEOUT_S = float(os.getenv("CHURN_API_TIMEOUT_S", "5"))
 
+# Risk levels are computed here, not by the LLM. Changing HIGH_RISK needs team agreement (docs/CONTRACT.md §2).
+HIGH_RISK = 0.50
+MEDIUM_RISK = 0.30
+
+
+def risk_level(probability: float) -> str:
+    return "high" if probability >= HIGH_RISK else "medium" if probability >= MEDIUM_RISK else "low"
+
+
 CONTRACTS = ("month-to-month", "one-year", "two-year")
 INTERNET_SERVICES = ("fiber", "dsl", "none")
 
@@ -140,7 +149,11 @@ class ToolResult:
     def to_llm_message(self) -> str:
         """Content of the `role: tool` message sent back to the LLM."""
         if self.ok:
-            return json.dumps({"churn_probability": self.result})
+            return json.dumps({
+                "churn_probability": self.result,
+                "percent": f"{round(self.result * 100)}%",
+                "risk_level": risk_level(self.result),
+            })
         payload = {"error": self.error, "detail": self.detail}
         if self.missing:
             payload["missing"] = self.missing

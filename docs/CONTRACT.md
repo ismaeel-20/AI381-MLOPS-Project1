@@ -77,7 +77,14 @@ predict_churn(
   `internet_service` and returns a wrong number without an error.
 - Common Arabic and English words are mapped to the model values (`شهري` → `month-to-month`,
   `سنتين` → `two-year`, `فايبر` → `fiber`, Arabic digits `٨٩٫٩` → `89.9`). Unknown words are rejected, not guessed.
-- If a value is missing, the tool returns `invalid_args` with the missing fields, and the agent asks the user.
+- The five values are read from the message by rules (`agent/extract.py`), never taken from the LLM: small models
+  changed them silently ("5 شهور" became 60 months). `tool_calls[].args` shows these values.
+- If some values are missing or unclear, the agent asks for exactly those. This reply does not call the LLM, so
+  `tool_calls` is empty and the token counts are 0.
+- If all five are known, the tool is always called, even when the LLM forgets to ask for it.
+- The first line of the answer (probability and risk level) is written by code; the LLM only adds a suggestion.
+- Risk levels (`agent/tools.py`): high `>= 0.50`, medium `>= 0.30`, low below that.
+  **Proposed, needs approval:** `SAIF.md` uses `> 0.60` for high.
 - Timeout: 5 seconds (`CHURN_API_TIMEOUT_S`). If `churn-api` is down, the agent says so in its answer and never invents a number.
 - The tool records its own span (`tool.predict_churn`) and calls `record_tool_call` and `record_prediction`.
 
@@ -87,7 +94,12 @@ predict_churn(
 check_input(text: str) -> {"allowed": bool, "reason": str | None, "clean_text": str}
 ```
 
-- `reason` values: `pii`, `prompt_injection`, `too_long` (more can be added with agreement).
+- `reason` values: `empty_input`, `input_too_long`, `pii_masked`, `prompt_injection` (more can be added with agreement).
+- An empty string or more than 4000 characters is rejected earlier by the API with `422`; `empty_input` covers
+  whitespace-only text and `input_too_long` covers a lower limit set in `guardrails.py`.
+- **Open (Saif to confirm):** does `pii_masked` mean `allowed: true` with the data masked in `clean_text`, or
+  `allowed: false`? The team plan's checklist expects `blocked: true` for a phone number. `/chat` returns
+  `block_reason` only when `allowed` is `false`.
 - `clean_text` is what the agent sends to the LLM (for example with masked data).
 
 ## 4. Observability (owner: Ismaeel)
@@ -138,5 +150,5 @@ and `record_request` is called with `status="error"`.
 
 ## 6. Image
 
-- Built from the repo root: `docker build -f agent/Dockerfile --build-arg GIT_SHA=<sha> -t agent:<sha> .`
+- Built from the repo root: `docker build -f agent/Dockerfile --build-arg GIT_SHA=<sha> -t ghcr.io/ismaeel-20/churn-agent:<sha> .`
 - Runs as non-root (uid 10001) on port 8000.

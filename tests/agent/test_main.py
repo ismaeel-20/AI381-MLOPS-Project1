@@ -20,6 +20,8 @@ ARGS = {
 RESPONSE_KEYS = {"answer", "tool_calls", "blocked", "block_reason", "tokens_in", "tokens_out", "latency_ms"}
 AR_MESSAGE = "زبون صارله 5 شهور، بيدفع 89.9، عقده شهري، نته فايبر، واتصل بالدعم 3 مرات. في خطر يتركنا؟"
 
+FALLBACK = "نسبة خطر ترك الشركة: 83% (خطر عالي).\nاتصل فيه وتأكد إن مشكلته مع الدعم انحلت نهائيًا."
+
 
 class FakeLLM:
     """Returns the scripted replies in order and records what it was sent."""
@@ -88,9 +90,9 @@ def test_empty_message_is_rejected():
 
 
 def test_full_flow_tool_then_answer(run):
-    data, fake = run(AR_MESSAGE, tool_reply(), text_reply("خطر عالي: 83%. اعرض عليه عقد سنة بخصم."))
+    data, fake = run(AR_MESSAGE, tool_reply(), text_reply("اعرض عليه عقد سنة بخصم."))
     assert set(data) == RESPONSE_KEYS
-    assert data["answer"] == "خطر عالي: 83%. اعرض عليه عقد سنة بخصم."
+    assert data["answer"] == "نسبة خطر ترك الشركة: 83% (خطر عالي).\nاعرض عليه عقد سنة بخصم."
     assert data["tool_calls"] == [{"name": "predict_churn", "args": ARGS, "result": 0.827, "error": None}]
     assert data["blocked"] is False
     assert (data["tokens_in"], data["tokens_out"]) == (250, 60)
@@ -98,31 +100,43 @@ def test_full_flow_tool_then_answer(run):
     second = fake.calls[1]["messages"]
     assert second[0]["role"] == "system" and second[1]["content"] == AR_MESSAGE
     assert second[2]["tool_calls"][0]["function"]["name"] == "predict_churn"
-    assert second[3] == {"role": "tool", "tool_call_id": "call_1", "content": '{"churn_probability": 0.827}'}
+    assert second[3] == {"role": "tool", "tool_call_id": "call_1", 
+                         "content": '{"churn_probability": 0.827, "percent": "83%", "risk_level": "high"}'}
 
 
-def test_missing_number_in_answer_is_added(run):
-    data, _ = run(AR_MESSAGE, tool_reply(), text_reply("الزبون في خطر عالي، اعرض عليه عقد أطول."))
-    assert data["answer"].endswith("83%")
+def test_suggestion_with_its_own_probability_is_replaced(run):
+    data, _ = run(AR_MESSAGE, tool_reply(), text_reply("النسبة ٢٠٪ وهي منخفضة."))
+    assert data["answer"] == FALLBACK
 
 
-def test_arabic_digits_count_as_stated(run):
-    data, _ = run(AR_MESSAGE, tool_reply(), text_reply("النسبة ٨٣٪ وهي عالية."))
-    assert data["answer"] == "النسبة ٨٣٪ وهي عالية."
+@pytest.mark.parametrize("suggestion", ["鉴于客户的高风险，我建议您提供优惠。", "Offer a discount.", "اعرض عليه 优惠 خصم"])
+def test_suggestion_in_another_language_is_replaced(run, suggestion):
+    data, _ = run(AR_MESSAGE, tool_reply(), text_reply(suggestion))
+    assert data["answer"] == FALLBACK
+
+
+def test_empty_suggestion_still_gives_the_prediction(run):
+    data, _ = run(AR_MESSAGE, tool_reply(), text_reply(""))
+    assert data["answer"] == FALLBACK
 
 
 def test_invented_probability_without_tool_is_replaced(run):
-    data, fake = run("customer pays 90, fiber. churn?", text_reply("I estimate a 70% churn risk."))
+    data, fake = run("what is your churn estimate?", text_reply("I estimate a 70% churn risk."))
     assert "70%" not in data["answer"]
     assert "won't give a probability" in data["answer"]
     assert data["tool_calls"] == []
     assert len(fake.calls) == 1
 
 
-def test_question_without_tool_is_kept(run):
-    question = "How many months has the customer been with us, and how much do they pay?"
-    data, _ = run("customer is unhappy, will they leave?", text_reply(question))
-    assert data["answer"] == question
+def test_off_topic_answer_is_kept(run):
+    data, _ = run("what's the weather?", text_reply("I can only help with customer churn."))
+    assert data["answer"] == "I can only help with customer churn."
+
+
+@pytest.mark.parametrize("message", ["زبون زعلان وبده يلغي، شو نعمل؟", "The customer is unhappy. Will they leave?"])
+def test_customer_without_any_values_asks_for_all_five(run, message):
+    data, fake = run(message)
+    assert fake.calls == [] and data["answer"].count("،" if "زبون" in message else ";") >= 4
 
 
 def test_churn_api_down_never_gives_a_number(run):
@@ -134,6 +148,32 @@ def test_churn_api_down_never_gives_a_number(run):
     assert "60%" not in data["answer"]
     assert "ما رح أعطي نسبة" in data["answer"]
     assert "Do not invent a probability" in fake.calls[1]["messages"][-1]["content"]
+
+
+def test_values_come_from_the_message_not_from_the_llm(run):
+    seen = []
+
+    def spy(args):
+        seen.append(args)
+        return ToolResult(name="predict_churn", args=args, result=0.827)
+
+    run(AR_MESSAGE, tool_reply({**ARGS, "tenure_months": 60}), text_reply("83%"), tool=spy)
+    assert seen == [ARGS]
+
+
+def test_tool_is_called_even_if_the_llm_forgets(run):
+    data, fake = run(AR_MESSAGE, text_reply("أحتاج معلومات إضافية."), text_reply("حل مشاكل الدعم."))
+    assert data["tool_calls"][0]["result"] == 0.827
+    assert data["answer"].endswith("حل مشاكل الدعم.")
+    assert fake.calls[1]["messages"][-1]["role"] == "tool"
+    assert (data["tokens_in"], data["tokens_out"]) == (300, 80)
+
+
+def test_partial_description_asks_for_exactly_the_missing_values(run):
+    data, fake = run("زبون عقده شهري ونته فايبر، هل ممكن يتركنا؟")
+    assert data["tool_calls"] == [] and fake.calls == []
+    assert "كم شهر" in data["answer"] and "كم بيدفع" in data["answer"] and "الدعم" in data["answer"]
+    assert "نوع العقد" not in data["answer"] and "نوع النت" not in data["answer"]
 
 
 def test_loop_stops_after_max_rounds(run):
