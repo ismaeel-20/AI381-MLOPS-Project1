@@ -103,6 +103,8 @@ multi-node high availability or runs many services on the same cluster.
 - AWS EC2 on-demand pricing: https://aws.amazon.com/ec2/pricing/on-demand/
 - GitHub Actions billing: https://docs.github.com/en/billing/concepts/product-billing/github-actions
 
-## 9. Part 2 · measured agent costs
+## 9. Part 2 · Qwen inference cost
 
-Ten Qwen seed requests consumed 10,220 input and 578 output tokens, equivalent to $0.18798/1,000 at the assumed token rates. In a separate local Llama final-answer experiment, exact reuse at 50% hits cut estimated cost from $0.08310 to $0.04155 per 1,000. Both arms passed 4/12 checks, so reuse remains experimental. See [FinOps methods and results](docs/FINOPS.md) and [raw measurements](docs/benchmark.json).
+The final Qwen2.5 1.5B Q4 benchmark measured 11,564 tokens for ten chats with the current agent and 6,003 when complete inputs went directly to the tool. Both passed 10/10 routing and response checks. At the assumed token prices, the projected cost per 1,000 chats fell from $0.195420 to $0.097065 (50.3% less). The optimized route runs only in the benchmark.
+
+See [FinOps methods and assumptions](docs/FINOPS.md) and [per-request evidence](docs/qwen-benchmark.json).
