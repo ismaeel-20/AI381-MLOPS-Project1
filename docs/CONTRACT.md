@@ -44,7 +44,7 @@ Response (`200`, always this shape, also when the message is blocked or the tool
 | `answer` | string | Final reply, in the user's language |
 | `tool_calls` | list | Every tool call in this request, in order. Empty if no tool was called |
 | `tool_calls[].result` | float or null | Churn probability (0..1), `null` if the call failed |
-| `tool_calls[].error` | string or null | Why the call failed (`invalid_args`, `churn_api_unavailable`, `churn_api_timeout`, `churn_api_bad_response`) |
+| `tool_calls[].error` | string or null | Why the call failed (`invalid_args`, `churn_api_unavailable`, `churn_api_timeout`, `churn_api_bad_response`, `unknown_tool`) |
 | `blocked` | bool | `true` if guardrails stopped the message. Then the LLM is not called |
 | `block_reason` | string or null | Reason from `check_input` (see §3) |
 | `tokens_in` / `tokens_out` | int | Sum over all LLM calls in this request (from `response.usage`) |
@@ -128,6 +128,13 @@ Agent environment variables:
 | `CHURN_API_URL` | `http://churn-api:80` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://jaeger:4317` |
 | `GIT_SHA` | set at image build time |
+| `LLM_TIMEOUT_S` | `120` (optional, CPU inference is slow) |
+| `LLM_MAX_TOKENS` | `300` (optional) |
+| `MAX_TOOL_ROUNDS` | `3` (optional, LLM ↔ tool rounds before a forced final answer) |
+| `CHURN_API_TIMEOUT_S` | `5` (optional) |
+
+If the LLM is unreachable, `/chat` still returns `200` in the shape above with an apology in `answer`,
+and `record_request` is called with `status="error"`.
 
 ## 6. Image
 
