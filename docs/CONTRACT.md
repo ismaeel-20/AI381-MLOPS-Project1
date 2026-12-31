@@ -97,10 +97,9 @@ check_input(text: str) -> {"allowed": bool, "reason": str | None, "clean_text": 
 - `reason` values: `empty_input`, `input_too_long`, `pii_masked`, `prompt_injection` (more can be added with agreement).
 - An empty string or more than 4000 characters is rejected earlier by the API with `422`; `empty_input` covers
   whitespace-only text and `input_too_long` covers a lower limit set in `guardrails.py`.
-- **Open (Saif to confirm):** does `pii_masked` mean `allowed: true` with the data masked in `clean_text`, or
-  `allowed: false`? The team plan's checklist expects `blocked: true` for a phone number. `/chat` returns
-  `block_reason` only when `allowed` is `false`.
-- `clean_text` is what the agent sends to the LLM (for example with masked data).
+- `pii_masked` comes with `allowed: true`: the data is masked in `clean_text` and the message continues. `/chat`
+  returns `block_reason` only when `allowed` is `false`. **Open:** the team plan's checklist expects
+  `blocked: true` for a phone number; agree on masking or blocking (`mask_pii=False` blocks with reason `pii`).
 
 ## 4. Observability (owner: Ismaeel)
 

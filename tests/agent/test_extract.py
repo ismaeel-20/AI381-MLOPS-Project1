@@ -38,6 +38,8 @@ def test_seed_questions(question):
      (30, 40.0, 5, "one-year", "fiber")),
     ("Fiber customer, 24 months, paying 75, one-year contract, 4 support calls.",
      (24, 75.0, 4, "one-year", "fiber")),
+    ("New subscriber for 3 months, month-to-month, no internet service, pays 25, zero support calls",
+     (3, 25.0, 0, "month-to-month", "none")),
     ("Two and a half years with us, monthly contract, no internet, bill is $30, never called support",
      (30, 30.0, 0, "month-to-month", "none")),
 ])
