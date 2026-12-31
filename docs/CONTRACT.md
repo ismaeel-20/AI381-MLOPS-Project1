@@ -44,7 +44,7 @@ Response (`200`, always this shape, also when the message is blocked or the tool
 | `answer` | string | Final reply, in the user's language |
 | `tool_calls` | list | Every tool call in this request, in order. Empty if no tool was called |
 | `tool_calls[].result` | float or null | Churn probability (0..1), `null` if the call failed |
-| `tool_calls[].error` | string or null | Why the call failed (`invalid_args`, `churn_api_unavailable`, `churn_api_timeout`) |
+| `tool_calls[].error` | string or null | Why the call failed (`invalid_args`, `churn_api_unavailable`, `churn_api_timeout`, `churn_api_bad_response`) |
 | `blocked` | bool | `true` if guardrails stopped the message. Then the LLM is not called |
 | `block_reason` | string or null | Reason from `check_input` (see §3) |
 | `tokens_in` / `tokens_out` | int | Sum over all LLM calls in this request (from `response.usage`) |
@@ -75,7 +75,11 @@ predict_churn(
 - Calls `POST {CHURN_API_URL}/predict` (Part 1) and returns `churn_probability`.
 - Arguments are validated **before** the call, because Part 1 accepts any string for `contract` and
   `internet_service` and returns a wrong number without an error.
-- Timeout: 5 seconds. If `churn-api` is down, the agent says so in its answer and never invents a number.
+- Common Arabic and English words are mapped to the model values (`شهري` → `month-to-month`,
+  `سنتين` → `two-year`, `فايبر` → `fiber`, Arabic digits `٨٩٫٩` → `89.9`). Unknown words are rejected, not guessed.
+- If a value is missing, the tool returns `invalid_args` with the missing fields, and the agent asks the user.
+- Timeout: 5 seconds (`CHURN_API_TIMEOUT_S`). If `churn-api` is down, the agent says so in its answer and never invents a number.
+- The tool records its own span (`tool.predict_churn`) and calls `record_tool_call` and `record_prediction`.
 
 ## 3. Guardrails (`agent/guardrails.py`, owner: Saif)
 
