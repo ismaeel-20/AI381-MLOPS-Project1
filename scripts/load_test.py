@@ -21,12 +21,12 @@ if args.golden:
 if args.n < 1:
     parser.error("n must be positive")
 times = []
-tin = tout = errors = predictions = blocked = 0
+tin = tout = errors = predictions = blocked = zero_token = 0
 for i in range(args.n):
     contract = "two-year" if args.drift else ("month-to-month", "one-year", "month-to-month")[i % 3]
     message = (messages[i % len(messages)] if messages else
-               f"Predict churn for tenure_months=5, monthly_charges=89.9, support_calls=3, "
-               f"contract={contract}, internet_service=fiber.")
+               f"Customer has been with us 5 months, pays 89.9 a month, {contract} contract, "
+               "fiber internet, called support 3 times. Are they likely to churn?")
     req = urllib.request.Request(args.url.rstrip("/") + "/chat", json.dumps({"message": message}).encode(),
                                  {"Content-Type": "application/json"})
     start = time.perf_counter()
@@ -37,8 +37,11 @@ for i in range(args.n):
         tout += data["tokens_out"]
         blocked += int(data["blocked"])
         predictions += sum(c["result"] is not None for c in data["tool_calls"])
-        errors += int(any(c.get("error") for c in data["tool_calls"]) or
-                      (not data["blocked"] and not data["tokens_in"] and not data["tokens_out"]))
+        # Missing information can legitimately bypass inference. Use the explicit
+        # status header from instrumented agents instead of inferring failure from usage.
+        errors += int(response.headers.get("X-Agent-Status") == "error" or
+                      any(c.get("error") for c in data["tool_calls"]))
+        zero_token += int(not data["blocked"] and not data["tokens_in"] and not data["tokens_out"])
     except (OSError, ValueError, KeyError) as exc:
         errors += 1
         print(type(exc).__name__)
@@ -46,6 +49,6 @@ for i in range(args.n):
     print(i+1, "errors", errors, "predictions", predictions, flush=True)
     if i+1 < args.n:
         time.sleep(args.interval)
-print(json.dumps(dict(requests=args.n, errors=errors, predictions=predictions, blocked=blocked,
+print(json.dumps(dict(requests=args.n, errors=errors, predictions=predictions, blocked=blocked, zero_token=zero_token,
                       tokens_in=tin, tokens_out=tout, p95_s=sorted(times)[math.ceil(.95*args.n)-1],
                       active_rps=args.n/sum(times), usd_per_1000=(.15*tin+.60*tout)/1000/args.n)))
