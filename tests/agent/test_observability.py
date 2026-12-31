@@ -39,8 +39,8 @@ def test_blocked_chat(monkeypatch, spans):
 
 @pytest.mark.parametrize("status", [200, 503])
 def test_tool_trace(spans, status):
-    args = dict(tenure_months=5, monthly_charges=89.9, support_calls=3,
-                contract="two-year", internet_service="fiber")
+    args = {"tenure_months": 5, "monthly_charges": 89.9, "support_calls": 3,
+            "contract": "two-year", "internet_service": "fiber"}
     transport = httpx.MockTransport(lambda req: httpx.Response(status, json={"churn_probability": 0.83}))
     before = metrics.REGISTRY.get_sample_value("churn_prediction_count")
     with httpx.Client(transport=transport) as client:
@@ -52,9 +52,8 @@ def test_tool_trace(spans, status):
 
 
 def test_exception_redaction(spans):
-    with pytest.raises(ValueError):
-        with tracing.trace_span("llm.chat"):
-            raise ValueError("secret-message")
+    with pytest.raises(ValueError), tracing.trace_span("llm.chat"):
+        raise ValueError("secret-message")
     span, = spans.get_finished_spans()
     assert not span.status.is_ok
     assert span.attributes["llm.latency_ms"] >= 0
