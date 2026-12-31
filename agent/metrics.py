@@ -37,7 +37,8 @@ def record_request(status, latency_s, blocked, reason=None):
     requests.labels(status).inc()
     latency.observe(latency_s)
     if blocked:
-        blocks.labels(reason if reason in ("pii", "prompt_injection", "too_long") else "other").inc()
+        reasons = {"pii", "prompt_injection", "too_long", "input_too_long", "empty_input"}
+        blocks.labels(reason if reason in reasons else "other").inc()
 
 
 def record_tokens(tokens_in, tokens_out, model):
