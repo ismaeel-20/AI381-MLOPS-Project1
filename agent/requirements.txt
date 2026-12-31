@@ -3,3 +3,6 @@ uvicorn>=0.30,<1
 pydantic>=2.7,<3
 httpx>=0.27,<1
 openai>=1.50,<4
+prometheus-client>=0.20,<1
+opentelemetry-sdk>=1.25,<2
+opentelemetry-exporter-otlp-proto-grpc>=1.25,<2

@@ -15,7 +15,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from agent import metrics
-from agent.tracing import trace_span
+from agent.tracing import failed, trace_span
 
 CHURN_API_URL = os.getenv("CHURN_API_URL", "http://churn-api:80")
 TIMEOUT_S = float(os.getenv("CHURN_API_TIMEOUT_S", "5"))
@@ -188,10 +188,13 @@ def predict_churn(
         result = _predict(raw_args, base_url or CHURN_API_URL, timeout_s or TIMEOUT_S, client)
         span.set_attribute("tool.status", "ok" if result.ok else result.error)
         if result.ok:
-            span.set_attribute("churn.probability", result.result)
+            span.set_attribute("tool.result", result.result)
+            span.set_attribute("tool.args", json.dumps(result.args, sort_keys=True))
+        else:
+            failed(span, result.error)
     metrics.record_tool_call("predict_churn", "ok" if result.ok else "error", time.perf_counter() - start)
     if result.ok:
-        metrics.record_prediction(result.result)
+        metrics.record_prediction(result.result, result.args)
     return result
 
 
@@ -226,6 +229,8 @@ def _predict(raw_args: dict | str, base_url: str, timeout_s: float, client: http
         return ToolResult(name="predict_churn", args=payload, error="churn_api_unavailable",
                           detail=f"cannot reach churn-api: {type(exc).__name__}")
 
+    from opentelemetry import trace
+    trace.get_current_span().set_attribute("http.status_code", response.status_code)
     if response.status_code != 200:
         return ToolResult(name="predict_churn", args=payload, error="churn_api_unavailable",
                           detail=f"churn-api returned HTTP {response.status_code}")
