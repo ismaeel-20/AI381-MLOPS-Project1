@@ -21,13 +21,16 @@ spec:
       labels:
         app: agent
     spec:
+      imagePullSecrets:
+        - name: ghcr-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
       containers:
         - name: agent
-          # Local image: minikube image load agent:local. CI replaces it with a GHCR image pinned to a commit SHA.
-          image: agent:local
+          # agent-ci.yml updates this tag on main after build, Trivy scan and push.
+          # Without registry access: build with this exact name, then `minikube image load <name>`.
+          image: ghcr.io/ismaeel-20/churn-agent:f693f408e3882851e6000b0249a574f54bed659d
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
