@@ -1,0 +1,114 @@
+name: Monitoring smoke test
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'agent/**'
+      - 'monitoring/**'
+      - '.github/workflows/monitoring.yml'
+      - 'scripts/dashboard.py'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Render manifests and start isolated monitoring services
+        run: |
+          python3 -m venv /tmp/obs
+          source /tmp/obs/bin/activate
+          pip install -q -r agent/requirements.txt pyyaml pytest
+          python scripts/dashboard.py
+          git diff --exit-code monitoring
+          kubectl kustomize monitoring > /tmp/rendered.yml
+          python - <<'PY'
+          import json, yaml
+          resources = {o["kind"]:o for o in yaml.safe_load_all(open("/tmp/rendered.yml"))}
+          dash = json.loads(resources["ConfigMap"]["data"]["agent.json"])
+          assert len(dash["panels"]) >= 20
+          json.dump({"dashboard":dash,"overwrite":True},open("/tmp/dashboard.json","w"))
+          yaml.safe_dump(resources["PrometheusRule"]["spec"],open("/tmp/rules.yml","w"))
+          yaml.safe_dump({"global":{"scrape_interval":"2s","evaluation_interval":"2s"},
+            "rule_files":["/etc/prometheus/rules.yml"],
+            "scrape_configs":[{"job_name":"agent","static_configs":[{"targets":["127.0.0.1:8000"],
+            "labels":{"service":"agent"}}]}]},open("/tmp/prom.yml","w"))
+          PY
+          docker run -d --name traces -p 127.0.0.1:4317:4317 -p 127.0.0.1:16686:16686 jaegertracing/all-in-one:1.62.0
+          docker run -d --name grafana -p 127.0.0.1:3000:3000 grafana/grafana:12.1.0
+          docker run -d --name metrics --network host -v /tmp/prom.yml:/etc/prometheus/prometheus.yml:ro -v /tmp/rules.yml:/etc/prometheus/rules.yml:ro prom/prometheus:v3.5.0 --config.file=/etc/prometheus/prometheus.yml --web.listen-address=127.0.0.1:9090
+          python -m pytest tests/agent/test_observability.py -q
+      - name: Exercise real /chat with scripted LLM and a failing HTTP tool
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:4317
+          OTEL_BSP_SCHEDULE_DELAY: '300'
+        run: |
+          source /tmp/obs/bin/activate
+          python - <<'PY'
+          import json, threading, time
+          from pathlib import Path
+          import httpx, uvicorn
+          from agent import main, tools
+          from agent.llm_client import LLMReply, ToolCallRequest
+          from agent.tracing import trace_span
+          from agent import metrics
+          args = dict(tenure_months=5, monthly_charges=89.9, support_calls=3, contract="two-year", internet_service="fiber")
+          class Script:
+              def chat(self, messages, tools=None):
+                  with trace_span("llm.chat"):
+                      calls = [] if messages[-1]["role"]=="tool" else [ToolCallRequest("1","predict_churn",json.dumps(args))]
+                      metrics.record_tokens(20,5,"fixture")
+                      return LLMReply("Prediction complete",calls,20,5)
+          main.app.dependency_overrides[main.get_llm] = Script
+          code = 200
+          client = httpx.Client(transport=httpx.MockTransport(lambda r:httpx.Response(code,json={"churn_probability":0.83})))
+          main.predict_churn = lambda raw: tools.predict_churn(raw,client=client)
+          threading.Thread(target=uvicorn.run,args=(main.app,),kwargs={"host":"127.0.0.1","port":8000},daemon=True).start()
+          def until(test, seconds=60):
+              last = None
+              for _ in range(seconds):
+                  try:
+                      if test():
+                          return
+                  except (httpx.HTTPError, KeyError, ValueError) as exc:
+                      last = exc
+                  time.sleep(1)
+              raise AssertionError(f"Timeout: {test}, {last}")
+          def prom(query):
+              return httpx.get("http://127.0.0.1:9090/api/v1/query",params={"query":query}).raise_for_status().json()["data"]["result"]
+          until(lambda: prom('up{job="agent"}')[0]["value"][1]=="1" if prom('up{job="agent"}') else False)
+          def chat():
+              return httpx.post("http://127.0.0.1:8000/chat",json={"message":"Estimate churn for this synthetic customer"}).raise_for_status().json()["tool_calls"][0]
+          assert chat()["result"]==0.83
+          time.sleep(4)
+          code = 503
+          assert chat()["error"]=="churn_api_unavailable"
+          query = 'ALERTS{alertname="ChurnToolFailing",alertstate="firing"}'
+          until(lambda:prom(query))
+          print("ChurnToolFailing firing",prom(query))
+          code = 200
+          assert chat()["result"]==0.83
+          def trace_found():
+              traces = httpx.get("http://127.0.0.1:16686/api/traces?service=churn-agent").raise_for_status().json()["data"]
+              for trace in traces:
+                  spans=trace["spans"]
+                  names={s["operationName"] for s in spans}
+                  if {"chat","guardrails","llm.chat","tool.predict_churn"} <= names and any(s["operationName"]=="tool.predict_churn" and any(t["key"]=="error" and t["value"] for t in s["tags"]) for s in spans):
+                      print("Jaeger error trace",trace["traceID"],names)
+                      return True
+          until(trace_found)
+          grafana = httpx.Client(base_url="http://127.0.0.1:3000/api/",auth=("admin","admin"))
+          grafana.post("dashboards/db",json=json.loads(Path("/tmp/dashboard.json").read_text())).raise_for_status()
+          dashboard = grafana.get("dashboards/uid/ai381-churn").raise_for_status().json()["dashboard"]
+          for panel in dashboard["panels"]:
+              for target in panel["targets"]:
+                  prom(target["expr"])
+          print("Grafana import and PromQL checks passed",len(dashboard["panels"]))
+          until(lambda: not prom(query) and bool(prom('up{job="agent"} == 1')),90)
+          print("ChurnToolFailing resolved after recovery")
+          PY
+      - name: Service logs on failure
+        if: failure()
+        run: |
+          for service in metrics traces grafana; do docker logs --tail 30 "$service" || true; done
