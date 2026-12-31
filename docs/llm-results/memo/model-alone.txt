@@ -1,0 +1,13 @@
+=== qwen2.5:1.5b-instruct-q4_K_M
+MEM MiB 1516.8
+== qwen2.5:1.5b-instruct-q4_K_M A: 8/18 3.8s/q {'seed-ar-tool': '0/4', 'seed-ar-ask': '1/1', 'seed-en-tool': '2/3', 'seed-en-ask': '1/1', 'seed-en-ask_': '0/1', 'heldout-ar-tool': '1/4', 'heldout-ar-ask': '2/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '0/1'}
+=== llama3.2:1b-instruct-q4_K_M
+MEM MiB 1245.44
+== llama3.2:1b-instruct-q4_K_M A: 3/18 3.7s/q {'seed-ar-tool': '0/4', 'seed-ar-ask': '1/1', 'seed-en-tool': '0/3', 'seed-en-ask': '0/1', 'seed-en-ask_': '0/1', 'heldout-ar-tool': '0/4', 'heldout-ar-ask': '2/2', 'heldout-en-tool': '0/1', 'heldout-en-ask': '0/1'}
+=== qwen2.5:3b-instruct-q4_K_M
+MEM MiB 2589.03
+== qwen2.5:3b-instruct-q4_K_M A: 7/18 6.5s/q {'seed-ar-tool': '1/4', 'seed-ar-ask': '0/1', 'seed-en-tool': '2/3', 'seed-en-ask': '1/1', 'seed-en-ask_': '0/1', 'heldout-ar-tool': '1/4', 'heldout-ar-ask': '1/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '0/1'}
+prompt experiment: == qwen2.5:1.5b-instruct-q4_K_M B: 11/18 3.8s/q {'seed-ar-tool': '1/4', 'seed-ar-ask': '1/1', 'seed-en-tool': '3/3', 'seed-en-ask': '1/1', 'seed-en-ask_': '1/1', 'heldout-ar-tool': '2/4', 'heldout-ar-ask': '1/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '0/1'}
+prompt experiment: == qwen2.5:1.5b-instruct-q4_K_M C: 5/18 2.9s/q {'seed-ar-tool': '0/4', 'seed-ar-ask': '1/1', 'seed-en-tool': '1/3', 'seed-en-ask': '1/1', 'seed-en-ask_': '0/1', 'heldout-ar-tool': '0/4', 'heldout-ar-ask': '1/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '0/1'}
+prompt experiment: == qwen2.5:3b-instruct-q4_K_M C: 12/18 5.0s/q {'seed-ar-tool': '1/4', 'seed-ar-ask': '1/1', 'seed-en-tool': '2/3', 'seed-en-ask': '1/1', 'seed-en-ask_': '1/1', 'heldout-ar-tool': '2/4', 'heldout-ar-ask': '2/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '1/1'}
+prompt experiment: == qwen2.5:3b-instruct-q4_K_M B: 9/18 7.5s/q {'seed-ar-tool': '1/4', 'seed-ar-ask': '0/1', 'seed-en-tool': '3/3', 'seed-en-ask': '0/1', 'seed-en-ask_': '1/1', 'heldout-ar-tool': '3/4', 'heldout-ar-ask': '0/2', 'heldout-en-tool': '1/1', 'heldout-en-ask': '0/1'}
