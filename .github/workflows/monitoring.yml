@@ -7,6 +7,7 @@ on:
       - 'monitoring/**'
       - '.github/workflows/monitoring.yml'
       - 'scripts/dashboard.py'
+      - 'scripts/measure_qwen.py'
 permissions:
   contents: read
 jobs:
@@ -79,7 +80,7 @@ jobs:
               return httpx.get("http://127.0.0.1:9090/api/v1/query",params={"query":query}).raise_for_status().json()["data"]["result"]
           until(lambda: prom('up{job="agent"}')[0]["value"][1]=="1" if prom('up{job="agent"}') else False)
           def chat():
-              return httpx.post("http://127.0.0.1:8000/chat",json={"message":"Estimate churn for this synthetic customer"}).raise_for_status().json()["tool_calls"][0]
+              return httpx.post("http://127.0.0.1:8000/chat",json={"message":"Customer has been with us 5 months, pays 89.9 a month, month-to-month contract, fiber internet, called support 3 times. Are they likely to churn?"}).raise_for_status().json()["tool_calls"][0]
           assert chat()["result"]==0.83
           time.sleep(4)
           code = 503
@@ -112,3 +113,27 @@ jobs:
         if: failure()
         run: |
           for service in metrics traces grafana; do docker logs --tail 30 "$service" || true; done
+
+  qwen:
+    name: Paired final-model cost benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LLM_MODEL: qwen2.5:1.5b-instruct-q4_K_M
+      LLM_BASE_URL: http://127.0.0.1:11434/v1
+      CHURN_API_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run the real Part 1 model and Ollama on CPU
+        run: |
+          python3 -m venv /tmp/bench
+          source /tmp/bench/bin/activate
+          docker run -d --name llm -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/tags
+          docker exec llm ollama pull "$LLM_MODEL" > /tmp/pull.log 2>&1 || { tail -c 800 /tmp/pull.log; exit 1; }
+          docker exec llm ollama list
+          pip install -q -r requirements.txt -r agent/requirements.txt
+          uvicorn src.app.main:app --host 127.0.0.1 --port 8000 &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:11434/api/generate -d "{\"model\":\"$LLM_MODEL\",\"prompt\":\"\"}"
+          python -m scripts.measure_qwen
