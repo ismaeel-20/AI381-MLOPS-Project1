@@ -1,0 +1,657 @@
+{
+  "title": "Churn agent | Operations and cost",
+  "uid": "ai381-churn",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Chat throughput",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(agent_requests_total[5m]))",
+          "legendFormat": "requests"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Chat failure rate \u00b7 5m",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(agent_requests_total{status=\"error\"}[5m]))/sum(rate(agent_requests_total[5m]))",
+          "legendFormat": "failed"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Chat latency",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5,sum by(le)(rate(agent_request_latency_seconds_bucket[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(agent_request_latency_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99,sum by(le)(rate(agent_request_latency_seconds_bucket[5m])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "LLM latency",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(llm_request_latency_seconds_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "CPU per pod",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(pod)(rate(container_cpu_usage_seconds_total{namespace=\"default\",pod=~\"(agent|churn-api|llm)-.+\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Working memory per pod",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(pod)(container_memory_working_set_bytes{namespace=\"default\",pod=~\"(agent|churn-api|llm)-.+\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Token throughput",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(model,direction)(rate(llm_tokens_total[5m]))",
+          "legendFormat": "{{model}} \u00b7 {{direction}} /s"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Tokens per chat",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(direction)(rate(llm_tokens_total[5m]))/sum(rate(agent_requests_total[5m]))",
+          "legendFormat": "{{direction}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Tool calls \u00b7 5m",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(tool,status)(increase(tool_calls_total[5m]))",
+          "legendFormat": "{{tool}} \u00b7 {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Blocked chats \u00b7 5m",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(reason)(increase(guardrail_blocks_total[5m]))",
+          "legendFormat": "{{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Success SLO \u00b7 rolling 30d",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1-sum(increase(agent_requests_total{status=\"error\"}[30d]))/sum(increase(agent_requests_total[30d]))",
+          "legendFormat": "success"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(0.99)",
+          "legendFormat": "goal"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Error budget remaining \u00b7 30d",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1-(sum(increase(agent_requests_total{status=\"error\"}[30d]))/sum(increase(agent_requests_total[30d])))/0.01",
+          "legendFormat": "remaining"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Token scenario \u00b7 USD per 1,000 chats",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(llm_tokens_total{direction=\"in\"}[5m]))*0.15+sum(rate(llm_tokens_total{direction=\"out\"}[5m]))*0.60)/1000000*1000/sum(rate(agent_requests_total[5m]))",
+          "legendFormat": "projected"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Token scenario \u00b7 USD per hour",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(llm_tokens_total{direction=\"in\"}[5m]))*0.15+sum(rate(llm_tokens_total{direction=\"out\"}[5m]))*0.60)/1000000*3600",
+          "legendFormat": "projected"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Mean \u00b7 tenure_months",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(churn_input_feature_sum{feature=\"tenure_months\"}[5m]))/sum(rate(churn_input_feature_count{feature=\"tenure_months\"}[5m]))",
+          "legendFormat": "live"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(35.406666666666666)",
+          "legendFormat": "training"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Mean \u00b7 monthly_charges",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(churn_input_feature_sum{feature=\"monthly_charges\"}[5m]))/sum(rate(churn_input_feature_count{feature=\"monthly_charges\"}[5m]))",
+          "legendFormat": "live"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(66.74174166666667)",
+          "legendFormat": "training"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Mean \u00b7 support_calls",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(churn_input_feature_sum{feature=\"support_calls\"}[5m]))/sum(rate(churn_input_feature_count{feature=\"support_calls\"}[5m]))",
+          "legendFormat": "live"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(1.5733333333333333)",
+          "legendFormat": "training"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Predicted churn distribution",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 64,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5,sum by(le)(rate(churn_prediction_bucket[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(churn_prediction_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Traffic mix \u00b7 contract",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(churn_input_category_total{feature=\"contract\",value=\"month-to-month\"}[5m]))/sum(rate(churn_input_category_total{feature=\"contract\"}[5m]))",
+          "legendFormat": "month-to-month"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(0.5508333333333333)",
+          "legendFormat": "month-to-month training"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(churn_input_category_total{feature=\"contract\",value=\"one-year\"}[5m]))/sum(rate(churn_input_category_total{feature=\"contract\"}[5m]))",
+          "legendFormat": "one-year"
+        },
+        {
+          "refId": "D",
+          "expr": "vector(0.245)",
+          "legendFormat": "one-year training"
+        },
+        {
+          "refId": "E",
+          "expr": "sum(rate(churn_input_category_total{feature=\"contract\",value=\"two-year\"}[5m]))/sum(rate(churn_input_category_total{feature=\"contract\"}[5m]))",
+          "legendFormat": "two-year"
+        },
+        {
+          "refId": "F",
+          "expr": "vector(0.20416666666666666)",
+          "legendFormat": "two-year training"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Traffic mix \u00b7 internet_service",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 72,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(churn_input_category_total{feature=\"internet_service\",value=\"dsl\"}[5m]))/sum(rate(churn_input_category_total{feature=\"internet_service\"}[5m]))",
+          "legendFormat": "dsl"
+        },
+        {
+          "refId": "B",
+          "expr": "vector(0.3258333333333333)",
+          "legendFormat": "dsl training"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(churn_input_category_total{feature=\"internet_service\",value=\"fiber\"}[5m]))/sum(rate(churn_input_category_total{feature=\"internet_service\"}[5m]))",
+          "legendFormat": "fiber"
+        },
+        {
+          "refId": "D",
+          "expr": "vector(0.4508333333333333)",
+          "legendFormat": "fiber training"
+        },
+        {
+          "refId": "E",
+          "expr": "sum(rate(churn_input_category_total{feature=\"internet_service\",value=\"none\"}[5m]))/sum(rate(churn_input_category_total{feature=\"internet_service\"}[5m]))",
+          "legendFormat": "none"
+        },
+        {
+          "refId": "F",
+          "expr": "vector(0.22333333333333333)",
+          "legendFormat": "none training"
+        }
+      ]
+    }
+  ]
+}
