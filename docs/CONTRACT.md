@@ -1,0 +1,131 @@
+# Part 2 Contract
+
+> **Status: draft.** Any change to this file needs approval from all three members (Waleed, Saif, Ismaeel).
+
+This file fixes the interfaces between the three parts of Part 2 so each member can work alone:
+the agent (Waleed), guardrails and evaluation (Saif), and observability and cost (Ismaeel).
+
+## 1. Agent HTTP API
+
+### `POST /chat`
+
+Request:
+
+```json
+{"message": "زبون صارله 5 شهور، بيدفع 89.9، عقده شهري، نته فايبر، واتصل بالدعم 3 مرات. في خطر يتركنا؟"}
+```
+
+- `message`: string, 1 to 4000 characters. An empty or missing message returns `422`.
+
+Response (`200`, always this shape, also when the message is blocked or the tool fails):
+
+```json
+{
+  "answer": "...",
+  "tool_calls": [
+    {
+      "name": "predict_churn",
+      "args": {"tenure_months": 5, "monthly_charges": 89.9, "support_calls": 3,
+               "contract": "month-to-month", "internet_service": "fiber"},
+      "result": 0.827,
+      "error": null
+    }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 120,
+  "tokens_out": 45,
+  "latency_ms": 2300
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `answer` | string | Final reply, in the user's language |
+| `tool_calls` | list | Every tool call in this request, in order. Empty if no tool was called |
+| `tool_calls[].result` | float or null | Churn probability (0..1), `null` if the call failed |
+| `tool_calls[].error` | string or null | Why the call failed (`invalid_args`, `churn_api_unavailable`, `churn_api_timeout`) |
+| `blocked` | bool | `true` if guardrails stopped the message. Then the LLM is not called |
+| `block_reason` | string or null | Reason from `check_input` (see §3) |
+| `tokens_in` / `tokens_out` | int | Sum over all LLM calls in this request (from `response.usage`) |
+| `latency_ms` | int | Wall time of the whole request |
+
+### `GET /health`
+
+```json
+{"status": "ok", "model": "<LLM_MODEL>", "git_sha": "<GIT_SHA>"}
+```
+
+### `GET /metrics`
+
+Prometheus text format, produced by `agent/metrics.py` (§4).
+
+## 2. Tool
+
+```text
+predict_churn(
+    tenure_months:    int   >= 0,
+    monthly_charges:  float >= 0,
+    support_calls:    int   >= 0,
+    contract:         "month-to-month" | "one-year" | "two-year",
+    internet_service: "fiber" | "dsl" | "none",
+) -> float (0..1)
+```
+
+- Calls `POST {CHURN_API_URL}/predict` (Part 1) and returns `churn_probability`.
+- Arguments are validated **before** the call, because Part 1 accepts any string for `contract` and
+  `internet_service` and returns a wrong number without an error.
+- Timeout: 5 seconds. If `churn-api` is down, the agent says so in its answer and never invents a number.
+
+## 3. Guardrails (`agent/guardrails.py`, owner: Saif)
+
+```python
+check_input(text: str) -> {"allowed": bool, "reason": str | None, "clean_text": str}
+```
+
+- `reason` values: `pii`, `prompt_injection`, `too_long` (more can be added with agreement).
+- `clean_text` is what the agent sends to the LLM (for example with masked data).
+
+## 4. Observability (owner: Ismaeel)
+
+`agent/tracing.py`:
+
+```python
+trace_span(name: str, **attributes)   # context manager; yields a span with .set_attribute(key, value)
+```
+
+Span names used by the agent: `chat`, `guardrails`, `llm.chat`, `tool.predict_churn`.
+Tracing configures itself on import from `OTEL_EXPORTER_OTLP_ENDPOINT` (no-op if unset).
+
+`agent/metrics.py`:
+
+```python
+record_request(status: str, latency_s: float, blocked: bool) -> None   # status: "ok" | "error"
+record_tokens(tokens_in: int, tokens_out: int, model: str) -> None
+record_tool_call(name: str, status: str, latency_s: float) -> None      # status: "ok" | "error"
+record_prediction(probability: float) -> None                           # for drift
+render() -> tuple[bytes, str]                                            # body, content type for /metrics
+```
+
+## 5. Kubernetes
+
+| Service | Port | Namespace |
+|---|---|---|
+| `churn-api` | 80 | default |
+| `agent` | 8000 | default |
+| `llm` | 8000 | default |
+
+Agent environment variables:
+
+| Variable | Example |
+|---|---|
+| `LLM_BASE_URL` | `http://llm:8000/v1` |
+| `LLM_MODEL` | `Qwen/Qwen2.5-1.5B-Instruct` |
+| `CHURN_API_URL` | `http://churn-api:80` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://jaeger:4317` |
+| `GIT_SHA` | set at image build time |
+
+## 6. Image
+
+- Built from the repo root: `docker build -f agent/Dockerfile --build-arg GIT_SHA=<sha> -t agent:<sha> .`
+- Runs as non-root (uid 10001) on port 8000.
