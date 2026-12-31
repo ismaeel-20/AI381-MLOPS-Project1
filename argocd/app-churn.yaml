@@ -1,0 +1,31 @@
+# Argo CD Application for the core app manifests under k8s/ (churn-api, llm, agent).
+# Prerequisite: create the `ghcr-pull` imagePullSecret manually in namespace `default`
+# (see argocd/install.md and Part 1 RUNBOOK.md §3.0). Do NOT store secrets in Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: churn-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ismaeel-20/AI381-MLOPS-Project1.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

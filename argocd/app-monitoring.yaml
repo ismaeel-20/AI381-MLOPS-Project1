@@ -1,0 +1,31 @@
+# Argo CD Application for the observability stack under monitoring/ (owner: Ismaeel).
+# Coordinate with Ismaeel before applying so monitoring/ manifests exist on `main`.
+# Do NOT commit ghcr-pull or any other secrets/credentials to Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: churn-monitoring
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ismaeel-20/AI381-MLOPS-Project1.git
+    targetRevision: main
+    path: monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
