@@ -1,32 +1,38 @@
-# Cost per 1,000 requests
+# Part 2 | Cost per 1,000 chats
 
-## What the team actually served
+The final Qwen2.5 1.5B Q4 benchmark measured 11,564 tokens for ten chats with the current agent and 6,003 when complete inputs went directly to the tool. Both passed 10/10 routing and response checks. At the assumed token prices, the projected cost per 1,000 chats fell from $0.195420 to $0.097065 (50.3% less). The optimized route runs only in the benchmark.
 
-Waleed's [Ollama results](https://github.com/ismaeel-20/AI381-MLOPS-Project1/blob/c26d5c8ccdcd03b27e68b5d01f0df41d220490da/docs/llm-results/seed-qwen2.5-1.5b-q4.json) for Qwen2.5 1.5B Q4 cover 10 seed requests. They consumed 10,220 input and 578 output tokens in 42.638 summed seconds. Nearest-rank p95 was 6.803 s. Four passed, including just one of five Arabic cases. Four responses invoked the tool. Recheck the final model and guardrails on the full team suite before release.
+## Paired experiment
 
-At illustrative USD rates of $0.15 per million input tokens and $0.60 per million output tokens, that mix costs (10,220 × 0.15 + 578 × 0.60) / 1,000,000 = $0.0018798 per batch, **$0.18798 per 1,000 requests** or $1.8798 for 10,000. At 4 passes per 10 the equivalent is $0.46995 per 1,000 passing cases. These are planning assumptions, not provider quotes or actual charges.
+[CPU benchmark run](https://github.com/ismaeel-20/AI381-MLOPS-Project1/actions/runs/52959516256/job/163968647537) · [Raw timings and usage](qwen-benchmark.json) · [Seed cases](seed_questions.jsonl) · [Experiment code](../scripts/measure_qwen.py)
 
-## Measured optimization
+The runner used Ollama 0.40.26 with `qwen2.5:1.5b-instruct-q4_K_M`, a warmed model, the FastAPI test client and the real Part 1 HTTP prediction service. Both variants used the same five Arabic and five English requests. The execution order alternated by case. Seven cases supplied all five fields. Three asked for clarification without an LLM call, so the denominator includes three successful zero-token replies in each arm.
 
-I tested exact response reuse in an isolated benchmark on a local CPU using llama.cpp, Llama 3.2 1B Instruct Q4_K_M, five threads, one slot, 4,096 context, temperature zero and an 80-token cap. Each arm ran six synthetic final-answer prompts twice in order with the actual agent system prompt. The harness supplies fixed probabilities in the question to isolate answer generation. It does not time guardrails, tool selection, Part 1 or network hops to Kubernetes.
+The baseline asks Qwen to select a tool. In the experimental route, when all fields are available, the benchmark supplies the initial tool request directly using the parsed values. The real tool validates the arguments and predicts churn. Qwen still produces the follow-up suggestion. Both arms keep the same formatted risk and probability rules.
 
-| Per 12 requests | No response cache | Empty cache then reuse |
+| Measurement | Current agent | Direct tool experiment |
 |---|---:|---:|
-| Calls to LLM | 12 | 6 |
-| Input / output tokens | 5,040 / 402 | 2,520 / 201 |
-| Tokens per request | 453.5 | 226.75 |
-| Mean seconds | 1.607 | 0.746 |
-| p95 seconds | 2.627 | 2.539 |
-| Sequential requests/s | 0.622 | 1.340 |
-| USD per request | 0.00008310 | 0.00004155 |
-| USD per 1,000 | 0.08310 | 0.04155 |
-| USD per 10,000 | 0.8310 | 0.4155 |
-| Expected integer percent and risk word | 4/12 | 4/12 |
+| Cases passing | 10/10 | 10/10 |
+| Tool calls | 7 | 7 |
+| Input tokens | 11076 | 5847 |
+| Output tokens | 488 | 156 |
+| Tokens per chat | 1156.4 | 600.3 |
+| Mean seconds | 2.46406 | 1.29087 |
+| p95 seconds | 5.53824 | 3.63408 |
+| Serial chats per second | 0.40583 | 0.77467 |
+| Projected USD per 1,000 | 0.195420 | 0.097065 |
+| Projected USD per 10,000 | 1.95420 | 0.97065 |
 
-**Decision.** The 50% hit rate halved billable tokens. Tail latency still included slow misses. The test is small, the second arm had a warm server and the quality check only looks for two strings. For example the model answered 83% for a 21% case. Caching preserves mistakes. Keep it disabled for customers. If adopted, check guardrails first, isolate tenants, key on sanitized inputs and model, tool and prompt versions, expire entries quickly and never cache errors or PII. Measure real repeat frequency and rerun Saif's gate before adoption.
+The checks compare arguments, model probability, risk line and language for predictions. For incomplete cases they check a nonempty same-language response without a probability, inference or a tool call. They do not grade the quality of retention advice or replace the full guardrail and golden-set gate. With ten requests, nearest-rank p95 is the maximum. These times include local inference and HTTP tool calls but exclude Minikube routing.
 
-## Capacity and reproducibility
+## Pricing and decision
 
-A hypothetical always-on 4-vCPU, 16-GiB host at $0.20/h costs $146 for 730 h or $14.60 per 1,000 at 10,000 monthly requests. Fixed spend does not fall when cache hits rise. At the measured Qwen mix the nominal crossover is about 776,678 requests/month. At 4.264 s per request a single serial worker could only handle about 616,000/month at full utilization. Validate concurrency and memory first. Local runs incurred no API fees. Electricity, storage, engineering time, egress and quality differences are excluded.
+The dashboard uses illustrative rates of $0.15 per million input tokens and $0.60 per million output tokens. Projected USD per 1,000 = (0.15 × input tokens + 0.60 × output tokens) / (1,000 × chats). No hosted-model fee was incurred. This is a token-equivalent comparison, not a cloud bill.
 
-From the repo root, serve the model on loopback with llama-server using flags `-ngl 0 -t 5 -c 4096 -np 1 --alias llama3.2-1b --port 18182 --jinja` and `-m` pointing to the GGUF. Run `python scripts/finops.py > repeat.json`. Compare against [raw output](benchmark.json). For the deployed chat endpoint use `python scripts/load_test.py --golden messages.jsonl -n 100` with one message field per line. Record the dashboard over the same time window. Never mix these separate workloads in one savings claim.
+At $0.20/h for an illustrative always-on 4-vCPU, 16 GiB host, 730 hours cost $146. That is $14.60 per 1,000 at 10,000 monthly chats. Lower token use only reduces fixed spending if it changes the capacity needed. At baseline rates, equal spend occurs near 747,109 chats/month. Check throughput and concurrency before assuming that volume fits. Hardware depreciation, electricity, storage, egress and operations are excluded.
+
+Keep the deployed route until the full team suite checks ambiguous cases and guardrails. Direct routing saves one model decision for complete cases but relies on the extraction rules. The earlier [Llama cache trial](benchmark.json) used repeated prompts and a different model. Its 50% hit rate is unrelated to the Qwen estimate.
+
+## Reproduction
+
+From the repository root run the qwen job in [monitoring.yml](../.github/workflows/monitoring.yml), or use its environment variables with the Part 1 API on port 8000 and Ollama on 11434. Run `python -m scripts.measure_qwen`. Read the QWEN_RESULT line. For the deployed agent, forward its port and run `python scripts/load_test.py --golden eval/golden_set.jsonl -n 38` after the evaluation branch lands. Record model tag, usage, p95, quality and a Grafana screenshot for the same interval.
