@@ -206,3 +206,51 @@ which becomes Ready in about 30 seconds while the second replica keeps serving t
 | Pod stuck `0/1` or restarting | RUNBOOK §5 and §8 (probes, logs, events) |
 | Rollback a bad release | RUNBOOK §7 |
 | `curl` fails after deleting a pod | restart `kubectl port-forward` (it is bound to one pod) |
+
+---
+
+## Part 2 (Draft): Evaluation, Guardrails & GitOps (Saif)
+
+> Draft section covering `feature/eval-gitops`. Part 1 files and workflows remain untouched.
+
+### Guardrails (`agent/guardrails.py`)
+
+- `check_input(text)` enforces length limits (`empty_input`, `input_too_long` at 2,000 chars),
+  blocks English/Arabic prompt injection (`prompt_injection`), and masks Jordanian PII
+  (`07[789]XXXXXXX`, `+9627...`, `009627...`, emails, 10-digit national IDs, 13–16 digit card
+  numbers) while leaving normal numbers such as `89.9` or `5 شهور` untouched.
+- **Masking vs. blocking:** PII is masked by default (`allowed=True, reason="pii_masked"`) so
+  support reps do not lose productivity when pasting customer notes, while the LLM never sees raw
+  personal identifiers. Pass `mask_pii=False` to hard-block instead (`reason="pii"`).
+- `check_output(text)` checks LLM responses for system-prompt leakage and echoed PII.
+
+### Golden-Set Evaluation (`eval/`)
+
+```bash
+python -m uvicorn eval.mock_agent:app --host 127.0.0.1 --port 8000
+python eval/run_eval.py --agent-url http://127.0.0.1:8000 --threshold 0.8
+```
+
+- `eval/golden_set.jsonl` contains 38 bilingual (EN/AR) cases across normal predictions,
+  missing info, prompt injection, PII, off-topic requests, and invalid/out-of-domain values.
+- `eval/run_eval.py` reports overall, per-category, and per-language accuracy, p50/p95 latency,
+  and token totals, writes `eval/results/<git_sha>.json`, appends `$GITHUB_STEP_SUMMARY`, and
+  exits with code `1` when overall accuracy is below `--threshold` (default `0.8`).
+
+### Agent CI (`.github/workflows/agent-ci.yml`)
+
+- Runs on PRs and pushes to `main` touching `agent/**`, `eval/**`, or `k8s/agent.yaml`.
+- **Smaller model in CI:** GitHub-hosted runners have limited CPU/RAM and cannot run large vLLM
+  models quickly, so CI uses a small quantized model (`qwen2.5:0.5b` via Ollama on CPU) for the
+  automated evaluation gate. Production/Minikube runs the larger model configured in `k8s/llm.yaml`.
+  *(Trade-off: smaller models may score slightly lower on nuanced Arabic extraction, so final model
+  selection is validated against the production candidate in `docs/LLM_MEMO.md`.)*
+- On `main` only (after the eval gate passes): builds `agent/Dockerfile`, scans with Trivy
+  (`HIGH,CRITICAL`), pushes `ghcr.io/ismaeel-20/churn-agent:<git-sha>`, and bumps `k8s/agent.yaml`.
+
+### GitOps with Argo CD (`argocd/`)
+
+- `argocd/install.md` contains ordered Minikube setup, verification, and `selfHeal` test commands.
+- `argocd/app-churn.yaml` reconciles `k8s/` on `main` (`prune: true`, `selfHeal: true`).
+- `argocd/app-monitoring.yaml` reconciles `monitoring/` on `main` (`prune: true`, `selfHeal: true`).
+- No secrets are stored in Git: `ghcr-pull` is created manually per cluster (see [RUNBOOK.md §3.0](RUNBOOK.md)).
