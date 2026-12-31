@@ -1,0 +1,140 @@
+# NOT DEPLOYED. vLLM on CPU was tried first; k8s/llm.yaml uses Ollama instead. Kept as evidence and for a
+# bigger machine. It is outside k8s/ so Argo CD does not sync it.
+#
+# Measured 2026-12-31, vLLM v0.27.0, Qwen2.5-1.5B-Instruct bfloat16, minikube 8 CPUs / 7000 MB, i7-13620H (AVX2 only):
+#   1. limit 5632Mi                                -> OOMKilled while loading the 2.88 GiB weights
+#   2. limit 6350Mi                                -> weights loaded, OOMKilled at KV cache allocation after 4.5 min
+#   3. limit 6350Mi, --enforce-eager, max-num-seqs 1 -> node full (6.80 of 6.84 GiB), Kubernetes API stopped answering
+# vLLM never became ready, so there is no vLLM latency number. oneDNN also fell back to plain torch for
+# bfloat16 on this CPU ("Failed to create oneDNN linear").
+#
+# To switch models: change LLM_MODEL in the ConfigMap, then
+#   kubectl rollout restart deploy/llm deploy/agent
+# Only one model runs at a time: a 7 GB minikube cannot hold two.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-config
+  labels:
+    app: llm
+data:
+  LLM_MODEL: Qwen/Qwen2.5-1.5B-Instruct
+---
+# Model weights are cached here so a restart does not download them again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llm-models
+  labels:
+    app: llm
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm
+  labels:
+    app: llm
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate # RWO volume and not enough memory for two pods during a rollout
+  selector:
+    matchLabels:
+      app: llm
+  template:
+    metadata:
+      labels:
+        app: llm
+    spec:
+      containers:
+        - name: vllm
+          # Unified CPU build (AVX2 + AVX-512 code paths since v0.17), pinned version.
+          image: vllm/vllm-openai-cpu:v0.27.0-x86_64
+          imagePullPolicy: IfNotPresent
+          command: ["vllm", "serve"]
+          args:
+            - "$(LLM_MODEL)"
+            - --served-model-name=$(LLM_MODEL)
+            - --host=0.0.0.0
+            - --port=8000
+            - --dtype=bfloat16
+            - --enforce-eager
+            - --max-model-len=4096
+            - --max-num-seqs=1
+            - --enable-auto-tool-choice
+            - --tool-call-parser=hermes
+          env:
+            - name: LLM_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: llm-config
+                  key: LLM_MODEL
+            - name: HF_HOME
+              value: /models
+            - name: VLLM_CPU_KVCACHE_SPACE # GiB reserved for the KV cache
+              value: "1"
+            - name: VLLM_CPU_OMP_THREADS_BIND
+              value: "auto"
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: "4"
+              memory: 4Gi
+            limits:
+              cpu: "7"
+              memory: 6350Mi
+          startupProbe: # first start downloads the weights: allow up to 20 minutes
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llm-models
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm
+  labels:
+    app: llm
+spec:
+  selector:
+    app: llm
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

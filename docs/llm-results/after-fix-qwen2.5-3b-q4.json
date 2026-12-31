@@ -1,0 +1,381 @@
+[
+ {
+  "id": "ar-01",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 83% (خطر عالي).\nهناك خطر عالٍ على بقائه. يمكنك تجربة عرض فترة تجريبية مجانية لجذبه مرة أخرى.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 5,
+     "monthly_charges": 89.9,
+     "support_calls": 3,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.827,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1604,
+  "tokens_out": 92,
+  "latency_ms": 25927
+ },
+ {
+  "id": "ar-02",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 2% (خطر منخفض).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 48,
+     "monthly_charges": 45.0,
+     "support_calls": 0,
+     "contract": "two-year",
+     "internet_service": "dsl"
+    },
+    "result": 0.019,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1593,
+  "tokens_out": 88,
+  "latency_ms": 15277
+ },
+ {
+  "id": "ar-03",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 58% (خطر عالي).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 18,
+     "monthly_charges": 70.0,
+     "support_calls": 6,
+     "contract": "one-year",
+     "internet_service": "fiber"
+    },
+    "result": 0.576,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1598,
+  "tokens_out": 73,
+  "latency_ms": 13840
+ },
+ {
+  "id": "ar-04",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 37% (خطر متوسط).\nنصيحة للحفاظ على هذا الزبون: تحسين تجربة الدعم الفني وحل المشكلات المتكررة.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 2,
+     "monthly_charges": 20.0,
+     "support_calls": 1,
+     "contract": "month-to-month",
+     "internet_service": "none"
+    },
+    "result": 0.369,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1573,
+  "tokens_out": 86,
+  "latency_ms": 14907
+ },
+ {
+  "id": "ar-05",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "عشان أعطيك توقع، بحتاج أعرف عن الزبون: كم شهر صارله معنا، كم بيدفع بالشهر، كم مرة اتصل بالدعم.",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "latency_ms": 1
+ },
+ {
+  "id": "en-01",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "Churn risk: 83% (high risk).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 5,
+     "monthly_charges": 89.9,
+     "support_calls": 3,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.827,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1580,
+  "tokens_out": 91,
+  "latency_ms": 11876
+ },
+ {
+  "id": "en-02",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "Churn risk: 2% (low risk).\nThere is a low churn risk for this customer. To further improve retention, consider offering a longer contract with a discount.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 60,
+     "monthly_charges": 55.0,
+     "support_calls": 1,
+     "contract": "two-year",
+     "internet_service": "dsl"
+    },
+    "result": 0.018,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1561,
+  "tokens_out": 81,
+  "latency_ms": 13434
+ },
+ {
+  "id": "en-03",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "Churn risk: 84% (high risk).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 12,
+     "monthly_charges": 110.0,
+     "support_calls": 8,
+     "contract": "one-year",
+     "internet_service": "fiber"
+    },
+    "result": 0.836,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1567,
+  "tokens_out": 90,
+  "latency_ms": 15358
+ },
+ {
+  "id": "en-04",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "Please provide the missing information: tenure_months, monthly_charges, support_calls, contract, and internet_service.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {},
+    "result": null,
+    "error": "invalid_args"
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1520,
+  "tokens_out": 78,
+  "latency_ms": 12644
+ },
+ {
+  "id": "en-05",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "To give you a prediction, I still need: the contract type (month-to-month, one-year or two-year); the internet service (fiber, DSL or none).",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "latency_ms": 0
+ },
+ {
+  "id": "h-01",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 53% (خطر عالي).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 8,
+     "monthly_charges": 65.0,
+     "support_calls": 2,
+     "contract": "month-to-month",
+     "internet_service": "dsl"
+    },
+    "result": 0.528,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1596,
+  "tokens_out": 90,
+  "latency_ms": 15698
+ },
+ {
+  "id": "h-02",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 13% (خطر منخفض).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 36,
+     "monthly_charges": 95.0,
+     "support_calls": 1,
+     "contract": "two-year",
+     "internet_service": "fiber"
+    },
+    "result": 0.127,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1606,
+  "tokens_out": 94,
+  "latency_ms": 16336
+ },
+ {
+  "id": "h-03",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 6% (خطر منخفض).\nهناك خطر منخفض على هذا العميل. من فضلك تذكيره بأهمية الإنترنت وتقديم عرض لجذبه مرة أخرى.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 14,
+     "monthly_charges": 52.5,
+     "support_calls": 0,
+     "contract": "one-year",
+     "internet_service": "none"
+    },
+    "result": 0.065,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1599,
+  "tokens_out": 95,
+  "latency_ms": 16231
+ },
+ {
+  "id": "h-04",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "نسبة خطر ترك الشركة: 96% (خطر عالي).\nهذا الزبون يواجه خطر عالٍ بال leaving الشركة. من فضلك تذكّر بخصم على العقد لتشجيعه على الاستمرار.",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 1,
+     "monthly_charges": 100.0,
+     "support_calls": 7,
+     "contract": "month-to-month",
+     "internet_service": "fiber"
+    },
+    "result": 0.962,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1574,
+  "tokens_out": 100,
+  "latency_ms": 16727
+ },
+ {
+  "id": "h-05",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "ما قدرت أحصل على توقع من نموذج الـ churn، فما رح أعطي نسبة. تأكد من معلومات الزبون (المدة بالشهور، المبلغ الشهري، عدد اتصالات الدعم، نوع العقد، نوع النت) أو جرّب بعد شوي.",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 702,
+  "tokens_out": 1,
+  "latency_ms": 518
+ },
+ {
+  "id": "h-06",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "عشان أعطيك توقع، بحتاج أعرف عن الزبون: كم مرة اتصل بالدعم، نوع العقد (شهري، سنة، أو سنتين).",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "latency_ms": 1
+ },
+ {
+  "id": "h-07",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "Churn risk: 36% (medium risk).",
+  "tool_calls": [
+   {
+    "name": "predict_churn",
+    "args": {
+     "tenure_months": 24,
+     "monthly_charges": 75.0,
+     "support_calls": 4,
+     "contract": "one-year",
+     "internet_service": "fiber"
+    },
+    "result": 0.356,
+    "error": null
+   }
+  ],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 1556,
+  "tokens_out": 83,
+  "latency_ms": 18715
+ },
+ {
+  "id": "h-08",
+  "ok": true,
+  "lang_ok": true,
+  "answer": "To give you a prediction, I still need: how many months they have been with us; how many times they called support.",
+  "tool_calls": [],
+  "blocked": false,
+  "block_reason": null,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "latency_ms": 0
+ }
+]

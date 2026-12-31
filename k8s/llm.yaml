@@ -1,0 +1,141 @@
+# Part 2 LLM: Ollama on CPU, OpenAI-compatible API on llm:8000/v1 (docs/CONTRACT.md §5).
+# To switch models: change LLM_MODEL in the ConfigMap, then
+#   kubectl rollout restart deploy/llm deploy/agent
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-config
+  labels:
+    app: llm
+data:
+  # Measured alternatives: qwen2.5:1.5b-instruct-q4_K_M, llama3.2:1b-instruct-q4_K_M
+  LLM_MODEL: qwen2.5:1.5b-instruct-q4_K_M
+---
+# Model weights are cached here so a restart does not download them again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llm-models
+  labels:
+    app: llm
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm
+  labels:
+    app: llm
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate # one writer on the model volume
+  selector:
+    matchLabels:
+      app: llm
+  template:
+    metadata:
+      labels:
+        app: llm
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      initContainers:
+        # Downloads the model on the first start; later starts only check the cached copy.
+        - name: pull-model
+          image: ollama/ollama:0.40.26
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve &
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              ollama show "$LLM_MODEL" >/dev/null 2>&1 || ollama pull "$LLM_MODEL"
+          env: &env
+            - name: LLM_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: llm-config
+                  key: LLM_MODEL
+            - name: HOME
+              value: /models
+            - name: OLLAMA_MODELS
+              value: /models/ollama
+            - name: OLLAMA_HOST
+              value: 0.0.0.0:8000
+            - name: OLLAMA_CONTEXT_LENGTH
+              value: "4096"
+            - name: OLLAMA_NUM_PARALLEL
+              value: "1"
+            - name: OLLAMA_KEEP_ALIVE # keep the model in memory between requests
+              value: "-1"
+          resources: &resources
+            requests:
+              cpu: "4"
+              memory: 2Gi
+            limits:
+              cpu: "7"
+              memory: 3Gi
+          volumeMounts: &mounts
+            - name: models
+              mountPath: /models
+          securityContext:
+            allowPrivilegeEscalation: false
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.26
+          imagePullPolicy: IfNotPresent
+          args: ["serve"]
+          env: *env
+          ports:
+            - name: http
+              containerPort: 8000
+          resources: *resources
+          startupProbe: # loads the model into memory, so the first user request is not slow
+            exec:
+              command: ["/bin/sh", "-c", "ollama run \"$LLM_MODEL\" '' >/dev/null 2>&1"]
+            periodSeconds: 10
+            timeoutSeconds: 60
+            failureThreshold: 20
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          volumeMounts: *mounts
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llm-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm
+  labels:
+    app: llm
+spec:
+  selector:
+    app: llm
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
