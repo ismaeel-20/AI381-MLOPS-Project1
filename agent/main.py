@@ -65,7 +65,8 @@ def metrics_endpoint():
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, llm: Annotated[ChatClient, Depends(get_llm)]) -> ChatResponse:
+def chat(request: ChatRequest, http_response: Response,
+         llm: Annotated[ChatClient, Depends(get_llm)]) -> ChatResponse:
     start = time.perf_counter()
     status = "ok"
     with trace_span("chat") as span:
@@ -98,6 +99,7 @@ def chat(request: ChatRequest, llm: Annotated[ChatClient, Depends(get_llm)]) -> 
         response.latency_ms = int(latency_s * 1000)
         span.set_attribute("tokens_in", response.tokens_in)
         span.set_attribute("tokens_out", response.tokens_out)
+        http_response.headers["X-Agent-Status"] = status
         metrics.record_request(status, latency_s, response.blocked, response.block_reason)
         return response
 
