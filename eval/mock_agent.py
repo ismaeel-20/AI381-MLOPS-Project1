@@ -150,7 +150,7 @@ def _extract_features(text: str) -> tuple[dict[str, Any] | None, str | None]:
 
 
 def _risk_label(prob: float) -> str:
-    if prob >= 0.6:
+    if prob >= 0.5:
         return "high"
     if prob >= 0.3:
         return "medium"

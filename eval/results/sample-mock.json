@@ -5,7 +5,7 @@
   "dataset": "eval\\golden_set.jsonl",
   "threshold": 0.8,
   "risk_thresholds": {
-    "high": 0.6,
+    "high": 0.5,
     "medium": 0.3
   },
   "total": 38,
