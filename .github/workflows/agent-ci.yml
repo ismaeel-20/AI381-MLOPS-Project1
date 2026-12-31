@@ -98,9 +98,7 @@ jobs:
 
       - name: Cache Ollama model weights
         if: steps.detect.outputs.real_agent == 'true'
-        # TODO(verify-sha): replace `v4` with the verified full commit SHA for actions/cache
-        # before enforcing pinned-action rules on main.
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.ollama/models
           key: ollama-${{ runner.os }}-${{ env.CI_OLLAMA_MODEL }}
