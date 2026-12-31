@@ -128,12 +128,13 @@ jobs:
         run: |
           python3 -m venv /tmp/bench
           source /tmp/bench/bin/activate
+          trap 'docker logs --tail 30 llm || true' ERR
           docker run -d --name llm -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/tags
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/tags
           docker exec llm ollama pull "$LLM_MODEL" > /tmp/pull.log 2>&1 || { tail -c 800 /tmp/pull.log; exit 1; }
           docker exec llm ollama list
           pip install -q -r requirements.txt -r agent/requirements.txt
           uvicorn src.app.main:app --host 127.0.0.1 --port 8000 &
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:11434/api/generate -d "{\"model\":\"$LLM_MODEL\",\"prompt\":\"\"}"
           python -m scripts.measure_qwen
