@@ -22,7 +22,7 @@ temperature 0, one model loaded at a time.
 | Golden set, full agent (38 cases) | 38/38 | 38/38 | 38/38 |
 | **Model alone**: correct tool decision and values (18 questions) | **8/18** | 3/18 | 7/18 |
 | Model alone, Arabic questions that need the tool | 1/8 | 0/8 | 2/8 |
-| Arabic suggestions with concrete, fitting advice, read by hand (8 cases) | **2/8** | 0/8 | 4/8 |
+| Arabic suggestions with concrete, fitting advice (8 cases, judged by an AI assistant, see §9) | **2/8** | 0/8 | 4/8 |
 | Latency per prediction, p50 / p95 (16 cases) | **7.3 s / 9.4 s** | 6.5 s / 18.6 s | 15.1 s / 17.4 s |
 | Tokens per prediction, in / out | 1,576 / 70 | 1,304 / 118 | 1,576 / 87 |
 | Memory in use | 1.5 GB | 1.2 GB | 2.5 GB |
@@ -131,7 +131,8 @@ We read the licence text shipped with each model (`ollama show --license`).
 - The sets are small (38 and 18 questions), so one case moves a score by 3 to 6 points.
 - We wrote the 18 questions, and the golden set includes several of the same ones. The extraction rules were improved
   with one golden-set case, so 38/38 is not a score on unseen data.
-- One person judged the Arabic suggestions, on 8 cases. A second reader should check them.
+- An AI assistant (Claude Code) judged the 8 Arabic suggestions per model. The judgement is subjective and a native
+  speaker on the team should confirm it from the [saved suggestions](llm-results/memo/).
 - Latency is for one user at a time on a laptop, through a port-forward, with the agent process outside the cluster.
 - The models are 4-bit. Full-precision versions may be better, but they do not fit in our memory.
 
