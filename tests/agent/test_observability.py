@@ -59,3 +59,33 @@ def test_exception_redaction(spans):
     assert span.attributes["llm.latency_ms"] >= 0
     assert span.events[0].name == "exception"
     assert "secret-message" not in str(span.events[0].attributes)
+
+
+def test_missing_fields_are_successful_without_inference(spans):
+    # An object without a chat method will fail the test if inference is attempted.
+    main.app.dependency_overrides[main.get_llm] = lambda: object()
+    try:
+        res = TestClient(main.app).post("/chat", json={"message": "Customer pays 45 a month. Churn risk?"})
+        assert res.status_code == 200
+        assert res.headers["X-Agent-Status"] == "ok"
+        data = res.json()
+        assert data["answer"] and not data["blocked"] and not data["tool_calls"]
+        assert data["tokens_in"] == data["tokens_out"] == 0
+        assert [s.name for s in spans.get_finished_spans()] == ["guardrails", "chat"]
+    finally:
+        main.app.dependency_overrides.pop(main.get_llm)
+
+
+def test_handled_llm_failure_keeps_http_contract(spans):
+    class BrokenClient:
+        def chat(self, messages, tools=None):
+            raise main.LLMError("unavailable")
+
+    main.app.dependency_overrides[main.get_llm] = BrokenClient
+    try:
+        res = TestClient(main.app).post("/chat", json={"message": "Hello"})
+        assert res.status_code == 200
+        assert res.headers["X-Agent-Status"] == "error"
+        assert not spans.get_finished_spans()[-1].status.is_ok
+    finally:
+        main.app.dependency_overrides.pop(main.get_llm)
