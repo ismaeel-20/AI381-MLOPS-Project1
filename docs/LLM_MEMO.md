@@ -89,6 +89,10 @@ traffic on an API model, **calculated from the list price, not measured**:
 The API estimate uses our token counts. Its tokenizer counts differently and it may add thinking tokens, so the real
 bill would be higher.
 
+[FINOPS.md](FINOPS.md) gives a break-even near 747,000. It uses illustrative token rates and counts every chat, including
+the ones that never reach the LLM. This memo uses one real price list and counts only predictions. Both lead to the same
+conclusion.
+
 **The API is much cheaper at our volume**, and one replica could not even reach the break-even point: at 7.2 s per
 prediction it can serve about 366,000 a month. We do not self-host to save money. We do it for the reason in §6.
 
