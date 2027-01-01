@@ -63,8 +63,26 @@ CI uses the smaller Qwen2.5 0.5B model; Minikube uses 1.5B. The gate must pass a
 Use one successful synthetic chat as a baseline. Coordinate with the team. Save the original replica count and Argo automated-sync policy; temporarily pause automated sync if self-heal would reverse the deliberate fault. Scale only the default-namespace churn-api deployment to zero. Repeat the chat; inspect the tool error, failed Jaeger span and ChurnToolFailing alert. Restore the original replica count (normally two) and original Argo policy even if the drill fails:
 
 ~~~sh
+# Inspect and record the original configuration
+kubectl --context minikube -n argocd get application churn-app -o jsonpath='{.spec.syncPolicy.automated}'
+kubectl --context minikube -n default get deployment churn-api -o jsonpath='{.spec.replicas}'
+
+# Temporarily disable automated sync
+kubectl --context minikube -n argocd patch application churn-app --type=merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+
+# Inject the outage
+kubectl --context minikube -n default scale deployment/churn-api --replicas=0
+
+# Repeat the synthetic chat and capture failure evidence before recovery
+
+# Restore the original replica count (normally two)
 kubectl --context minikube -n default scale deployment/churn-api --replicas=2
 kubectl --context minikube -n default rollout status deployment/churn-api --timeout=180s
+
+# Restore the original automated sync policy
+kubectl --context minikube -n argocd patch application churn-app --type=merge -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'
+
+# Verify recovery
 kubectl --context minikube -n argocd get applications
 ~~~
 
@@ -89,4 +107,19 @@ Repeat the known-good request and wait for the alert to clear. Save evidence for
 - One live prediction returned 0.827, 1,580 input tokens, 69 output tokens, 24,524 ms (one observed request, not a benchmark).
 - Prometheus target UP; Jaeger trace 9c1ce4cb315c05cd0beb7ab341fe7633 had all five spans. Trace ID is local to ephemeral Jaeger storage.
 - Fault drill: three successful baseline chats, three outage responses, alert fired, two replicas restored, three successful recovery chats, alert cleared. Grafana showed the failure spike.
-- Deliberately failing evaluation PR and official team live demonstration remain pending; this runbook does not claim they are complete.
+
+## Verified negative evaluation test — January 1, 2027
+
+- Experimental [PR #17](https://github.com/ismaeel-20/AI381-MLOPS-Project1/pull/17) used controlled fault injection enabled only inside the evaluation container.
+- Positive evaluation: 38/38 cases passed (100%).
+- Negative evaluation: 20/38 cases passed (52.6%), below the unchanged 80% threshold.
+- All 16 normal prediction cases failed because the injected fault bypassed the predict_churn tool.
+- Lint, unit tests and monitoring checks passed; the Evaluation Gate failed as intended.
+- Build and push jobs were skipped. Publishing is restricted to main pushes, so this PR alone does not demonstrate a blocked production deployment.
+- The golden dataset, evaluation scoring logic and threshold remained unchanged.
+- Experimental PR #17 was closed without merging. Production main was unaffected.
+- Screenshots of the workflow and failed evaluation summary were captured.
+
+## Official team demonstration
+
+The official team live demonstration remains pending.
