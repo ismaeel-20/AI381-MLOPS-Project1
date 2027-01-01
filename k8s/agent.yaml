@@ -30,7 +30,7 @@ spec:
         - name: agent
           # agent-ci.yml updates this tag on main after build, Trivy scan and push.
           # Without registry access: build with this exact name, then `minikube image load <name>`.
-          image: ghcr.io/ismaeel-20/churn-agent:f693f408e3882851e6000b0249a574f54bed659d
+          image: ghcr.io/ismaeel-20/churn-agent:1cb850e6a548e944cff676914a7273d266322b23
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
