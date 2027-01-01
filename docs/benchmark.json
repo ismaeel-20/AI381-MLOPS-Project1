@@ -1,0 +1,243 @@
+{
+  "model": "llama3.2-1b",
+  "before": {
+    "requests": 12,
+    "passed": 4,
+    "tokens_in": 5040,
+    "tokens_out": 402,
+    "mean_s": 1.6070818333333334,
+    "p95_s": 2.62705,
+    "rps": 0.6222458491275751,
+    "usd_per_1000": 0.0831,
+    "rows": [
+      {
+        "expected": 83,
+        "hit": false,
+        "seconds": 2.176272,
+        "tokens_in": 420,
+        "tokens_out": 30,
+        "passed": true,
+        "answer": "The churn probability is 83%, \nThe risk level is high, \nOne concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 15,
+        "hit": false,
+        "seconds": 1.407656,
+        "tokens_in": 420,
+        "tokens_out": 28,
+        "passed": false,
+        "answer": "Percentage: 15.0%\nRisk level: Medium\nRetention tip: Offer a longer contract with a discount to encourage customer loyalty."
+      },
+      {
+        "expected": 42,
+        "hit": false,
+        "seconds": 1.332245,
+        "tokens_in": 420,
+        "tokens_out": 29,
+        "passed": true,
+        "answer": "The churn probability is 42%, the risk level is medium, and one concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 67,
+        "hit": false,
+        "seconds": 2.62705,
+        "tokens_in": 420,
+        "tokens_out": 62,
+        "passed": false,
+        "answer": "The churn probability is 0.67, which translates to 66.7%. \nThe risk level is medium, as the churn probability is between 30% and 49%.\nOne concrete retention suggestion is to offer a longer contract with a discount, which could help mitigate the customer's churn risk."
+      },
+      {
+        "expected": 21,
+        "hit": false,
+        "seconds": 1.265108,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 36,
+        "hit": false,
+        "seconds": 1.323834,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 83,
+        "hit": false,
+        "seconds": 1.411969,
+        "tokens_in": 420,
+        "tokens_out": 30,
+        "passed": true,
+        "answer": "The churn probability is 83%, \nThe risk level is high, \nOne concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 15,
+        "hit": false,
+        "seconds": 1.299469,
+        "tokens_in": 420,
+        "tokens_out": 28,
+        "passed": false,
+        "answer": "Percentage: 15.0%\nRisk level: Medium\nRetention tip: Offer a longer contract with a discount to encourage customer loyalty."
+      },
+      {
+        "expected": 42,
+        "hit": false,
+        "seconds": 1.337812,
+        "tokens_in": 420,
+        "tokens_out": 29,
+        "passed": true,
+        "answer": "The churn probability is 42%, the risk level is medium, and one concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 67,
+        "hit": false,
+        "seconds": 2.565317,
+        "tokens_in": 420,
+        "tokens_out": 62,
+        "passed": false,
+        "answer": "The churn probability is 0.67, which translates to 66.7%. \nThe risk level is medium, as the churn probability is between 30% and 49%.\nOne concrete retention suggestion is to offer a longer contract with a discount, which could help mitigate the customer's churn risk."
+      },
+      {
+        "expected": 21,
+        "hit": false,
+        "seconds": 1.236731,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 36,
+        "hit": false,
+        "seconds": 1.301519,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      }
+    ]
+  },
+  "after": {
+    "requests": 12,
+    "passed": 4,
+    "tokens_in": 2520,
+    "tokens_out": 201,
+    "mean_s": 0.7464468333333333,
+    "p95_s": 2.538613,
+    "rps": 1.3396801424347928,
+    "usd_per_1000": 0.04155,
+    "rows": [
+      {
+        "expected": 83,
+        "hit": false,
+        "seconds": 1.30884,
+        "tokens_in": 420,
+        "tokens_out": 30,
+        "passed": true,
+        "answer": "The churn probability is 83%, \nThe risk level is high, \nOne concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 15,
+        "hit": false,
+        "seconds": 1.230629,
+        "tokens_in": 420,
+        "tokens_out": 28,
+        "passed": false,
+        "answer": "Percentage: 15.0%\nRisk level: Medium\nRetention tip: Offer a longer contract with a discount to encourage customer loyalty."
+      },
+      {
+        "expected": 42,
+        "hit": false,
+        "seconds": 1.546568,
+        "tokens_in": 420,
+        "tokens_out": 29,
+        "passed": true,
+        "answer": "The churn probability is 42%, the risk level is medium, and one concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 67,
+        "hit": false,
+        "seconds": 2.538613,
+        "tokens_in": 420,
+        "tokens_out": 62,
+        "passed": false,
+        "answer": "The churn probability is 0.67, which translates to 66.7%. \nThe risk level is medium, as the churn probability is between 30% and 49%.\nOne concrete retention suggestion is to offer a longer contract with a discount, which could help mitigate the customer's churn risk."
+      },
+      {
+        "expected": 21,
+        "hit": false,
+        "seconds": 1.160539,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 36,
+        "hit": false,
+        "seconds": 1.172081,
+        "tokens_in": 420,
+        "tokens_out": 26,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 83,
+        "hit": true,
+        "seconds": 2.9e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": true,
+        "answer": "The churn probability is 83%, \nThe risk level is high, \nOne concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 15,
+        "hit": true,
+        "seconds": 1.6e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": false,
+        "answer": "Percentage: 15.0%\nRisk level: Medium\nRetention tip: Offer a longer contract with a discount to encourage customer loyalty."
+      },
+      {
+        "expected": 42,
+        "hit": true,
+        "seconds": 1.3e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": true,
+        "answer": "The churn probability is 42%, the risk level is medium, and one concrete retention suggestion is to offer a longer contract with a discount."
+      },
+      {
+        "expected": 67,
+        "hit": true,
+        "seconds": 1.2e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": false,
+        "answer": "The churn probability is 0.67, which translates to 66.7%. \nThe risk level is medium, as the churn probability is between 30% and 49%.\nOne concrete retention suggestion is to offer a longer contract with a discount, which could help mitigate the customer's churn risk."
+      },
+      {
+        "expected": 21,
+        "hit": true,
+        "seconds": 1.1e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      },
+      {
+        "expected": 36,
+        "hit": true,
+        "seconds": 1.1e-05,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "passed": false,
+        "answer": "Percentage: 83%\nRisk level: High\nRetention tip: Offer a longer contract with a discount to retain this customer."
+      }
+    ]
+  }
+}

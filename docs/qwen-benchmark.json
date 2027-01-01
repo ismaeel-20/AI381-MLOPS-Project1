@@ -1,0 +1,187 @@
+{
+  "model": "qwen2.5:1.5b-instruct-q4_K_M",
+  "baseline": {
+    "n": 10,
+    "passed": 10,
+    "in": 11076,
+    "out": 488,
+    "mean_s": 2.464064,
+    "p95_s": 5.53824,
+    "rps": 0.4058336147113062,
+    "usd_per_1000": 0.19541999999999998,
+    "rows": [
+      {
+        "id": "ar-01",
+        "passed": true,
+        "in": 1604,
+        "out": 44,
+        "seconds": 5.53824,
+        "tools": 1
+      },
+      {
+        "id": "ar-02",
+        "passed": true,
+        "in": 1593,
+        "out": 81,
+        "seconds": 2.65811,
+        "tools": 1
+      },
+      {
+        "id": "ar-03",
+        "passed": true,
+        "in": 1598,
+        "out": 73,
+        "seconds": 4.71752,
+        "tools": 1
+      },
+      {
+        "id": "ar-04",
+        "passed": true,
+        "in": 1573,
+        "out": 76,
+        "seconds": 2.49582,
+        "tools": 1
+      },
+      {
+        "id": "ar-05",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.00238,
+        "tools": 0
+      },
+      {
+        "id": "en-01",
+        "passed": true,
+        "in": 1580,
+        "out": 69,
+        "seconds": 2.3015,
+        "tools": 1
+      },
+      {
+        "id": "en-02",
+        "passed": true,
+        "in": 1561,
+        "out": 65,
+        "seconds": 4.24888,
+        "tools": 1
+      },
+      {
+        "id": "en-03",
+        "passed": true,
+        "in": 1567,
+        "out": 80,
+        "seconds": 2.64973,
+        "tools": 1
+      },
+      {
+        "id": "en-04",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.00189,
+        "tools": 0
+      },
+      {
+        "id": "en-05",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.02657,
+        "tools": 0
+      }
+    ]
+  },
+  "direct": {
+    "n": 10,
+    "passed": 10,
+    "in": 5847,
+    "out": 156,
+    "mean_s": 1.290866,
+    "p95_s": 3.63408,
+    "rps": 0.7746737461518082,
+    "usd_per_1000": 0.097065,
+    "rows": [
+      {
+        "id": "ar-01",
+        "passed": true,
+        "in": 847,
+        "out": 24,
+        "seconds": 0.70445,
+        "tools": 1
+      },
+      {
+        "id": "ar-02",
+        "passed": true,
+        "in": 840,
+        "out": 25,
+        "seconds": 3.28688,
+        "tools": 1
+      },
+      {
+        "id": "ar-03",
+        "passed": true,
+        "in": 843,
+        "out": 21,
+        "seconds": 0.59793,
+        "tools": 1
+      },
+      {
+        "id": "ar-04",
+        "passed": true,
+        "in": 830,
+        "out": 37,
+        "seconds": 3.63408,
+        "tools": 1
+      },
+      {
+        "id": "ar-05",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.00191,
+        "tools": 0
+      },
+      {
+        "id": "en-01",
+        "passed": true,
+        "in": 835,
+        "out": 13,
+        "seconds": 1.13307,
+        "tools": 1
+      },
+      {
+        "id": "en-02",
+        "passed": true,
+        "in": 824,
+        "out": 13,
+        "seconds": 0.36936,
+        "tools": 1
+      },
+      {
+        "id": "en-03",
+        "passed": true,
+        "in": 828,
+        "out": 23,
+        "seconds": 3.1778,
+        "tools": 1
+      },
+      {
+        "id": "en-04",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.00156,
+        "tools": 0
+      },
+      {
+        "id": "en-05",
+        "passed": true,
+        "in": 0,
+        "out": 0,
+        "seconds": 0.00162,
+        "tools": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "rows": 1200,
+  "means": {
+    "tenure_months": 35.406666666666666,
+    "monthly_charges": 66.74174166666667,
+    "support_calls": 1.5733333333333333
+  },
+  "shares": {
+    "contract": {
+      "month-to-month": 0.5508333333333333,
+      "one-year": 0.245,
+      "two-year": 0.20416666666666666
+    },
+    "internet_service": {
+      "dsl": 0.3258333333333333,
+      "fiber": 0.4508333333333333,
+      "none": 0.22333333333333333
+    }
+  }
+}

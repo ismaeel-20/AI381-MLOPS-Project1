@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: churn-agent
+  namespace: default
+spec:
+  groups:
+    - name: churn-agent
+      interval: 10s
+      rules:
+        - alert: AgentHighErrorRate
+          expr: sum(rate(agent_requests_total{status="error"}[5m])) / sum(rate(agent_requests_total[5m])) > 0.05
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: Five-minute chat errors exceed five times the 1% budget
+        - alert: AgentHighLatency
+          expr: histogram_quantile(0.95, sum by (le) (rate(agent_request_latency_seconds_bucket[5m]))) > 60
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: Chat p95 exceeds 60 seconds. Check LLM spans and CPU.
+        - alert: ChurnToolFailing
+          expr: sum(increase(tool_calls_total{tool="predict_churn",status="error"}[1m])) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: Inspect tool.predict_churn in Jaeger and check churn-api endpoints
+        - alert: AgentScrapeMissing
+          expr: absent(up{service="agent"}) or max(up{service="agent"}) == 0
+          for: 1m
+          labels: {severity: critical}
+          annotations:
+            summary: No healthy agent scrape. Check Service labels, ports and readiness.
