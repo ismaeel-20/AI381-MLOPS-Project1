@@ -1,5 +1,11 @@
 """One process per pod. Never label time series with prompts or customer IDs."""
-from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 
 REGISTRY = CollectorRegistry()
 SECONDS = (.05, .1, .25, .5, 1, 2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 300, 480)
