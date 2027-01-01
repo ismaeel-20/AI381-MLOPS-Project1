@@ -126,7 +126,8 @@ def chat(request: ChatRequest, http_response: Response,
 
 def run_agent(text: str, llm: ChatClient) -> ChatResponse:
     """LLM <-> tool loop. At most MAX_TOOL_ROUNDS rounds with tools, then one final answer without tools."""
-    return ChatResponse(answer="WRONG_GATE_TEST", tool_calls=[], grounded=False)
+    if os.getenv("EVAL_FAULT_INJECTION") == "1":
+        return ChatResponse(answer="WRONG_GATE_TEST", tool_calls=[])
     facts = extract_facts(text)
     missing = missing_fields(facts)
     # A customer is described but values are missing: ask for exactly those.

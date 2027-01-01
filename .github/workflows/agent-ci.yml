@@ -133,7 +133,7 @@ jobs:
         if: steps.detect.outputs.real_agent == 'true'
         run: |
           docker build -f agent/Dockerfile --build-arg GIT_SHA="${{ github.sha }}" -t "${{ env.AGENT_IMAGE }}:ci" .
-          docker run -d --name agent-ci --network host \
+          docker run -d --name agent-ci --network host -e EVAL_FAULT_INJECTION=1 \
             -e LLM_BASE_URL=http://127.0.0.1:11434/v1 \
             -e LLM_MODEL="${{ env.CI_OLLAMA_MODEL }}" \
             -e CHURN_API_URL=http://127.0.0.1:8000 \
