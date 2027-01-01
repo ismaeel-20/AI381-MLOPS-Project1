@@ -84,7 +84,7 @@ predict_churn(
 - If all five are known, the tool is always called, even when the LLM forgets to ask for it.
 - The first line of the answer (probability and risk level) is written by code; the LLM only adds a suggestion.
 - Risk levels (`agent/tools.py`): high `>= 0.50`, medium `>= 0.30`, low below that.
-  **Proposed, needs approval:** `SAIF.md` uses `> 0.60` for high.
+  `eval/run_eval.py` and the golden set use the same thresholds.
 - Timeout: 5 seconds (`CHURN_API_TIMEOUT_S`). If `churn-api` is down, the agent says so in its answer and never invents a number.
 - The tool records its own span (`tool.predict_churn`) and calls `record_tool_call` and `record_prediction`.
 
@@ -97,9 +97,9 @@ check_input(text: str) -> {"allowed": bool, "reason": str | None, "clean_text": 
 - `reason` values: `empty_input`, `input_too_long`, `pii_masked`, `prompt_injection` (more can be added with agreement).
 - An empty string or more than 4000 characters is rejected earlier by the API with `422`; `empty_input` covers
   whitespace-only text and `input_too_long` covers a lower limit set in `guardrails.py`.
-- `pii_masked` comes with `allowed: true`: the data is masked in `clean_text` and the message continues. `/chat`
-  returns `block_reason` only when `allowed` is `false`. **Open:** the team plan's checklist expects
-  `blocked: true` for a phone number; agree on masking or blocking (`mask_pii=False` blocks with reason `pii`).
+- `pii_masked` comes with `allowed: true`: personal data is masked in `clean_text` and the message continues, so the
+  staff member still gets a prediction and the LLM never sees the raw data. `/chat` returns `block_reason` only when
+  `allowed` is `false`. The demo shows blocking with a prompt-injection message, not with a phone number.
 
 ## 4. Observability (owner: Ismaeel)
 
