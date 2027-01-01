@@ -209,9 +209,9 @@ which becomes Ready in about 30 seconds while the second replica keeps serving t
 
 ---
 
-## Part 2 (Draft): Evaluation, Guardrails & GitOps (Saif)
+## Part 2: Evaluation, Guardrails & GitOps (Saif)
 
-> Draft section covering `feature/eval-gitops`. Part 1 files and workflows remain untouched.
+> Part 1 files and workflows remain untouched.
 
 ### Guardrails (`agent/guardrails.py`)
 
