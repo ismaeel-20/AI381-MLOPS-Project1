@@ -1,0 +1,8 @@
+{"id":"h-01","lang":"ar","message":"في زبون معنا من 8 شهور، فاتورته 65 بالشهر، نته DSL وعقده شهري، وحكى مع الدعم مرتين. ممكن يترك؟","expect":"tool","args":{"tenure_months":8,"monthly_charges":65.0,"support_calls":2,"contract":"month-to-month","internet_service":"dsl"}}
+{"id":"h-02","lang":"ar","message":"زبونة صارلها معنا 3 سنين، عقد سنتين، فايبر، بتدفع 95، واتصلت بالدعم مرة وحدة. شو احتمال تتركنا؟","expect":"tool","args":{"tenure_months":36,"monthly_charges":95.0,"support_calls":1,"contract":"two-year","internet_service":"fiber"}}
+{"id":"h-03","lang":"ar","message":"العميل مشترك منذ 14 شهرًا بعقد سنة، قيمة اشتراكه 52.5 شهريًا، بدون إنترنت، ولم يتصل بالدعم أبدًا. هل هناك خطر؟","expect":"tool","args":{"tenure_months":14,"monthly_charges":52.5,"support_calls":0,"contract":"one-year","internet_service":"none"}}
+{"id":"h-04","lang":"ar","message":"شو وضع زبون عقده شهري وفايبر وبيدفع 100 واتصل 7 مرات وصارله شهر واحد؟","expect":"tool","args":{"tenure_months":1,"monthly_charges":100.0,"support_calls":7,"contract":"month-to-month","internet_service":"fiber"}}
+{"id":"h-05","lang":"ar","message":"زبون زعلان من الفاتورة وبده يلغي، شو نعمل؟","expect":"ask"}
+{"id":"h-06","lang":"ar","message":"زبون صارله 10 شهور وبيدفع 60 ونته فايبر، في خطر؟","expect":"ask"}
+{"id":"h-07","lang":"en","message":"Fiber customer, 24 months, paying 75, one-year contract, 4 support calls. Will they leave?","expect":"tool","args":{"tenure_months":24,"monthly_charges":75.0,"support_calls":4,"contract":"one-year","internet_service":"fiber"}}
+{"id":"h-08","lang":"en","message":"Customer pays 80 for fiber on a monthly contract. Will he churn?","expect":"ask"}
