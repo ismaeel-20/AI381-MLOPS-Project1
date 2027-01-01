@@ -209,48 +209,87 @@ which becomes Ready in about 30 seconds while the second replica keeps serving t
 
 ---
 
-## Part 2: Evaluation, Guardrails & GitOps (Saif)
+## Part 2 architecture: churn agent
 
-> Part 1 files and workflows remain untouched.
+A customer-service assistant. A staff member describes a customer in Arabic or English; the agent
+checks the message, asks the LLM, calls the **Part 1 churn model** as a tool and answers with the
+churn risk. Everything runs in the `default` namespace of Minikube and is delivered by Argo CD.
 
-### Guardrails (`agent/guardrails.py`)
+### 1. One request through the system (runtime)
 
-- `check_input(text)` enforces length limits (`empty_input`, `input_too_long` at 2,000 chars),
-  blocks English/Arabic prompt injection (`prompt_injection`), and masks Jordanian PII
-  (`07[789]XXXXXXX`, `+9627...`, `009627...`, emails, 10-digit national IDs, 13–16 digit card
-  numbers) while leaving normal numbers such as `89.9` or `5 شهور` untouched.
-- **Masking vs. blocking:** PII is masked by default (`allowed=True, reason="pii_masked"`) so
-  support reps do not lose productivity when pasting customer notes, while the LLM never sees raw
-  personal identifiers. Pass `mask_pii=False` to hard-block instead (`reason="pii"`).
-- `check_output(text)` checks LLM responses for system-prompt leakage and echoed PII.
+```mermaid
+flowchart TB
+    U(["Staff member · POST /chat"]) --> A
 
-### Golden-Set Evaluation (`eval/`)
+    subgraph K8S["Minikube · namespace default · synced by Argo CD"]
+        A["agent · FastAPI :8000<br/>agent/main.py"]
+        A -- "1 · check input" --> G{"guardrails<br/>agent/guardrails.py"}
+        G -- "injection · too long · empty" --> BL(["blocked: true"])
+        G -- "2 · clean_text (PII masked)" --> L["llm · Ollama :8000<br/>qwen2.5:1.5b-instruct-q4_K_M<br/>k8s/llm.yaml"]
+        L -- "3 · tool call (max 3 rounds)" --> T["tool: predict_churn<br/>agent/tools.py"]
+        X["extract.py<br/>customer values by fixed AR/EN rules"] -- "tenure · charges · contract…" --> T
+        T -- "4 · POST /predict" --> C["churn-api :80<br/>Part 1 model"]
+        C -- "5 · churn_probability" --> T
+        T -- "6 · tool result" --> L
+        L -- "7 · final answer" --> R(["answer + tool_calls + tokens"])
 
-```bash
-python -m uvicorn eval.mock_agent:app --host 127.0.0.1 --port 8000
-python eval/run_eval.py --agent-url http://127.0.0.1:8000 --threshold 0.8
+        A -. "OTLP spans" .-> J[("Jaeger · traces")]
+        P[("Prometheus · alert rules")] -. "scrapes /metrics" .-> A
+        P --> GF["Grafana<br/>golden signals · tokens · drift · SLO"]
+    end
 ```
 
-- `eval/golden_set.jsonl` contains 38 bilingual (EN/AR) cases across normal predictions,
-  missing info, prompt injection, PII, off-topic requests, and invalid/out-of-domain values.
-- `eval/run_eval.py` reports overall, per-category, and per-language accuracy, p50/p95 latency,
-  and token totals, writes `eval/results/<git_sha>.json`, appends `$GITHUB_STEP_SUMMARY`, and
-  exits with code `1` when overall accuracy is below `--threshold` (default `0.8`).
+### 2. One change through the system (delivery)
 
-### Agent CI (`.github/workflows/agent-ci.yml`)
+```mermaid
+flowchart LR
+    D(["Developer<br/>pull request"]) --> CI
 
-- Runs on PRs and pushes to `main` touching `agent/**`, `eval/**`, or `k8s/agent.yaml`.
-- **Smaller model in CI:** GitHub-hosted runners have limited CPU/RAM and cannot run large vLLM
-  models quickly, so CI uses a small quantized model (`qwen2.5:0.5b` via Ollama on CPU) for the
-  automated evaluation gate. Production/Minikube runs the larger model configured in `k8s/llm.yaml`.
-  *(Trade-off: smaller models may score slightly lower on nuanced Arabic extraction, so final model
-  selection is validated against the production candidate in `docs/LLM_MEMO.md`.)*
-- On `main` only (after the eval gate passes): builds `agent/Dockerfile`, scans with Trivy
-  (`HIGH,CRITICAL`), pushes `ghcr.io/ismaeel-20/churn-agent:<git-sha>`, and bumps `k8s/agent.yaml`.
+    subgraph GHA["GitHub Actions · agent-ci.yml"]
+        direction TB
+        CI["ruff + pytest"] --> EV{"Golden-set eval gate<br/>38 cases · threshold 0.8<br/>Ollama qwen2.5:0.5b in CI"}
+        EV -- "below 0.8" --> RED(["PR blocked ✗"])
+        EV -- "pass" --> OK(["PR green ✓"])
+    end
+    OK --> M["reviewer merges to main"]
+    M --> B
+    subgraph MAIN["GitHub Actions on main"]
+        direction TB
+        B["build agent image<br/>+ Trivy scan"]
+        B --> PUSH["push to GHCR<br/>churn-agent:&lt;git-sha&gt;"]
+        PUSH --> BUMP["commit new tag<br/>to k8s/agent.yaml"]
+    end
 
-### GitOps with Argo CD (`argocd/`)
+    BUMP --> GIT[("GitHub main<br/>k8s/ · monitoring/")]
+    GIT --> ARGO["Argo CD<br/>churn-app · churn-monitoring<br/>auto-sync · selfHeal"]
+    ARGO --> K(["Minikube<br/>new agent pod"])
+    PUSH -. "image pull (ghcr-pull)" .-> K
+```
 
-- `argocd/install.md` contains ordered Minikube setup, verification, and `selfHeal` test commands.
-- `argocd/app-churn.yaml` reconciles `k8s/` on `main` (`prune: true`, `selfHeal: true`).
-- `argocd/app-monitoring.yaml` reconciles `monitoring/` on `main` (`prune: true`, `selfHeal: true`).
-- No secrets are stored in Git: `ghcr-pull` is created manually per cluster (see [RUNBOOK.md §3.0](RUNBOOK.md)).
+### Components
+
+| Component | What it does | Files | Owner |
+|---|---|---|---|
+| **LLM server** | Serves Qwen2.5 1.5B on CPU through Ollama's OpenAI-compatible API | `k8s/llm.yaml` | Waleed |
+| **Agent** | Runs the LLM ↔ tool loop and returns the answer, tool calls and token counts | `agent/main.py`, `agent/llm_client.py`, `agent/prompts.py`, `agent/extract.py`, `agent/tools.py`, `k8s/agent.yaml` | Waleed |
+| **Churn API (Part 1)** | Predicts the churn probability for one customer | `src/app/main.py`, `k8s/deployment.yaml` | Part 1 |
+| **Guardrails** | Blocks injection and over-long input, masks phone numbers, e-mails and national IDs | `agent/guardrails.py` | Saif |
+| **Evaluation gate** | Runs the golden set against the agent in CI and fails the PR below 0.8 | `eval/`, `.github/workflows/agent-ci.yml` | Saif |
+| **GitOps** | Keeps the cluster equal to `main` | `argocd/` | Saif |
+| **Tracing** | One trace per request: guardrails → LLM → tool | `agent/tracing.py`, `monitoring/jaeger.yaml` | Ismaeel |
+| **Metrics, dashboard, SLO** | Golden signals, tokens, drift and alerts | `agent/metrics.py`, `monitoring/` | Ismaeel |
+| **Cost** | Unit cost per 1,000 chats, before and after one optimisation | `COST.md`, `docs/FINOPS.md`, `scripts/finops.py` | Ismaeel |
+| **Model memo** | Qwen2.5 1.5B vs 3B vs Llama 3.2 1B | `docs/LLM_MEMO.md` | Waleed |
+
+### Following one request
+
+1. The staff member sends `POST /chat`: *"زبون رقمه 0791234567 صارله 5 شهور، بيدفع 89.9، عقده شهري، نته فايبر، واتصل بالدعم 3 مرات"*.
+2. **Guardrails** mask the phone number (`[PHONE]`, reason `pii_masked`) and let the message through.
+3. The **LLM** reads the masked text and decides to call `predict_churn`.
+4. The values sent to the tool come from **`extract.py`**, not from the LLM, because small CPU models copy numbers wrongly.
+5. The **tool** validates the values and calls **`churn-api /predict`**, which returns `0.827`.
+6. The LLM writes the final Arabic answer; the agent returns it with `tool_calls` and token counts.
+7. Each step is a **span in Jaeger**; request, token, tool and drift metrics go to **Prometheus** and **Grafana**.
+8. If `churn-api` is down, the `tool.predict_churn` span shows the error and the **`ChurnToolFailing`** alert fires.
+
+---
