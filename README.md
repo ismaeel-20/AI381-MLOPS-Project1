@@ -342,7 +342,7 @@ python eval/run_eval.py --agent-url http://127.0.0.1:8000 --threshold 0.8
 
 ### Model choice and serving
 
-- `choose_model.py` (Lab 6) picked `<MODEL IT PICKED>` for our laptop (<RAM> GB RAM, no GPU).
+- In Lab 6, we ran `qwen2.5:3b` on CPU. For Part 2, we compared three models on a Minikube cluster with 8 CPUs and 7 GB of RAM.
 - We serve `qwen2.5:1.5b-instruct-q4_K_M` with **Ollama** instead. Qwen2.5 3B has a research-only
   licence and took about twice as long (p50 15.1 s vs 7.3 s); see [docs/LLM_MEMO.md](docs/LLM_MEMO.md) §1–2.
 - **Why Ollama and not vLLM:** vLLM on CPU never became ready within 7 GB of memory (killed while
